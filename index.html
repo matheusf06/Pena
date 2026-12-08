@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pena — editor de escrita</title>
+<meta name="theme-color" content="#1f1d1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pena">
+<script src="firebase-config.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b5532c'/%3E%3Cpath d='M44 12C30 16 22 28 20 46l-4 8 6-5c14-2 24-12 26-26-4 4-8 6-12 7 4-4 7-10 8-18z' fill='%23fff8ee'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#faf7f2; --panel:#f2ede4; --panel2:#e9e2d6; --text:#2a2622; --muted:#7b7266; --line:#ddd4c6;
+  --accent:#b5532c; --accent-soft:#b5532c22; --editor-bg:#fffdf9; --sel:#b5532c33; --danger:#b42318;
+  --font-editor: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  --fs:19px; --lh:1.75; --width:720px;
+}
+[data-theme="escuro"]{--bg:#1c1b19;--panel:#232220;--panel2:#2d2b28;--text:#e8e3da;--muted:#9a9286;--line:#3a3733;--accent:#e08a5f;--accent-soft:#e08a5f22;--editor-bg:#1f1e1c;--sel:#e08a5f40;--danger:#f97066}
+[data-theme="preto"]{--bg:#000;--panel:#0b0b0b;--panel2:#161616;--text:#d9d9d9;--muted:#8a8a8a;--line:#222;--accent:#e08a5f;--accent-soft:#e08a5f22;--editor-bg:#000;--sel:#e08a5f40;--danger:#f97066}
+[data-theme="sepia"]{--bg:#efe4cf;--panel:#e6d8bd;--panel2:#dccbab;--text:#4a3a28;--muted:#86704f;--line:#cdb994;--accent:#8a4b1c;--accent-soft:#8a4b1c22;--editor-bg:#f5ecda;--sel:#8a4b1c33;--danger:#a3261b}
+[data-theme="floresta"]{--bg:#18211d;--panel:#1d2823;--panel2:#25332c;--text:#dfe8e1;--muted:#8fa398;--line:#2f3f37;--accent:#7cc4a0;--accent-soft:#7cc4a022;--editor-bg:#1a241f;--sel:#7cc4a040;--danger:#f97066}
+[data-theme="beautiful-dracula"]{--bg:#1E1F35;--panel:#191a21;--panel2:#2b2d4a;--text:#f8f8f2;--muted:#7A86b3;--line:#34365a;--accent:#ff6bcb;--accent-soft:#ff6bcb26;--editor-bg:#1E1F35;--sel:#ac72ff59;--danger:#ff5555;--c-head:#ff1daf;--c-strong:#ffd29c;--c-em:#21E4B3;--c-link:#c299ff;--c-quote:#7A86b3;--c-code:#21E4B3;--c-caret:#ff2ced;--c-mark:#ff1daf40}
+[data-theme="beautiful-dracula-darker"]{--bg:#1E1F35;--panel:#16171f;--panel2:#2b2d4a;--text:#f8f8f2;--muted:#6272A4;--line:#2f3150;--accent:#f64c8a;--accent-soft:#f64c8a26;--editor-bg:#191a2c;--sel:#ac72ff59;--danger:#ff5555;--c-head:#f64c8a;--c-strong:#EAC394;--c-em:#6ce890;--c-link:#c485ff;--c-quote:#6272A4;--c-code:#6ce890;--c-caret:#ff2ced;--c-mark:#f64c8a40}
+[data-theme="dracula"]{--bg:#282a36;--panel:#21222c;--panel2:#343746;--text:#f8f8f2;--muted:#6272a4;--line:#44475a;--accent:#bd93f9;--accent-soft:#bd93f926;--editor-bg:#282a36;--sel:#44475a;--danger:#ff5555;--c-head:#ff79c6;--c-strong:#ffb86c;--c-em:#f1fa8c;--c-link:#8be9fd;--c-quote:#6272a4;--c-code:#50fa7b;--c-caret:#f8f8f2;--c-mark:#bd93f940}
+[data-theme="papel"]{--bg:#fff;--panel:#f6f6f6;--panel2:#ececec;--text:#111;--muted:#6b6b6b;--line:#e2e2e2;--accent:#2f5bd3;--accent-soft:#2f5bd31f;--editor-bg:#fff;--sel:#2f5bd333;--danger:#b42318}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--sel)}
+.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+#app{display:flex;height:100%;overflow:hidden}
+
+/* ---------- barra lateral ---------- */
+#sidebar{width:300px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:margin .2s}
+#app.no-sidebar #sidebar{margin-left:-300px}
+.side-head{display:flex;align-items:center;gap:8px;padding:14px 14px 10px}
+.brand{font-family:Georgia,serif;font-size:22px;font-weight:600;letter-spacing:.3px;flex:1;display:flex;align-items:center;gap:8px}
+.brand .dot{width:26px;height:26px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff8ee}
+.brand .dot svg{width:16px;height:16px;fill:currentColor}
+.btn-primary{background:var(--accent);color:#fff;border-radius:8px;padding:7px 12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.btn-primary .icon{width:16px;height:16px}
+.btn-primary:hover{filter:brightness(1.08)}
+.search{margin:0 14px 8px;position:relative}
+.search input{width:100%;padding:8px 10px 8px 32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);outline:none}
+.search input:focus{border-color:var(--accent)}
+.search .icon{position:absolute;left:9px;top:9px;width:16px;height:16px;color:var(--muted)}
+.folders{padding:4px 8px;border-bottom:1px solid var(--line)}
+.folder{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;color:var(--muted);user-select:none}
+.folder:hover{background:var(--panel2)}
+.folder.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.folder .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder .count{font-size:12px;opacity:.8}
+.folder .more{opacity:0;padding:2px;border-radius:4px}
+.folder:hover .more{opacity:.7}
+.folder .icon{width:16px;height:16px}
+.folder-add{color:var(--muted);font-size:13px;padding:6px 8px;display:flex;gap:8px;align-items:center;width:100%;border-radius:7px}
+.folder-add:hover{background:var(--panel2)}
+.list-head{display:flex;align-items:center;padding:10px 14px 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.list-head select{margin-left:auto;background:transparent;border:0;color:var(--muted);font-size:12px;cursor:pointer}
+#docList{flex:1;overflow-y:auto;padding:4px 8px 12px}
+.doc{padding:10px 10px;border-radius:9px;cursor:pointer;position:relative;margin-bottom:2px}
+.doc:hover{background:var(--panel2)}
+.doc.active{background:var(--editor-bg);box-shadow:0 0 0 1px var(--line)}
+.doc .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:22px;display:flex;align-items:center;gap:6px}
+.doc .t .badge{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--panel2);color:var(--muted);letter-spacing:.4px}
+.doc .s{color:var(--muted);font-size:12.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.doc .m{color:var(--muted);font-size:11.5px;margin-top:4px;opacity:.85}
+.doc .more{position:absolute;right:6px;top:8px;opacity:0;padding:3px;border-radius:5px}
+.doc:hover .more,.doc.active .more{opacity:.7}
+.more:hover{background:var(--panel2);opacity:1!important}
+.empty{color:var(--muted);text-align:center;padding:30px 16px;line-height:1.6}
+.side-foot{border-top:1px solid var(--line);padding:8px 14px;display:flex;gap:4px;align-items:center;color:var(--muted);font-size:12px}
+.side-foot .grow{flex:1}
+
+/* ---------- principal ---------- */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--editor-bg)}
+.topbar{display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--editor-bg)}
+.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none;position:relative}
+.ib:hover{background:var(--panel);color:var(--text)}
+.ib.on{color:var(--accent);background:var(--accent-soft)}
+.ib[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:38px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:4px 8px;border-radius:6px;font-size:12px;white-space:nowrap;z-index:50;pointer-events:none}
+#titleInput{flex:1;min-width:60px;border:0;background:transparent;font-size:16px;font-weight:600;padding:6px 8px;border-radius:7px;outline:none}
+#titleInput:focus{background:var(--panel)}
+#formatSel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 6px;font-size:12.5px;color:var(--muted);cursor:pointer}
+#saveState{font-size:12px;color:var(--muted);padding:0 8px;white-space:nowrap;display:flex;align-items:center;gap:5px}
+#saveState .d{width:7px;height:7px;border-radius:50%;background:#3aa56b}
+#saveState.saving .d{background:#d9a21b}
+#saveState.error .d{background:var(--danger)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
+
+.fmtbar{display:flex;gap:2px;padding:4px 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.fmtbar::-webkit-scrollbar{display:none}
+.fb{height:30px;min-width:30px;padding:0 8px;border-radius:6px;color:var(--muted);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex:none}
+.fb:hover{background:var(--panel);color:var(--text)}
+.fb .icon{width:16px;height:16px}
+
+#findBar{display:none;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
+#findBar.open{display:flex}
+#findBar input[type=text]{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--editor-bg);width:200px;outline:none}
+#findBar input[type=text]:focus{border-color:var(--accent)}
+#findBar .cnt{color:var(--muted);font-size:12px;min-width:60px}
+.sbtn{padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--editor-bg);font-size:12.5px}
+.sbtn:hover{border-color:var(--accent);color:var(--accent)}
+.chk{display:flex;gap:4px;align-items:center;font-size:12.5px;color:var(--muted);cursor:pointer}
+
+#scroller{flex:1;position:relative;overflow:hidden;display:flex;min-height:0}
+#editor{caret-color:var(--c-caret,var(--accent))!important;flex:1;display:block;width:100%;height:100%;border:0;outline:none;resize:none;background:transparent;font-family:var(--font-editor);font-size:var(--fs);line-height:var(--lh);color:var(--text);overflow-y:auto;tab-size:4;caret-color:var(--accent);padding:48px max(28px, calc((100% - var(--width)) / 2)) 30vh;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;box-sizing:border-box}
+#app.typewriter #editor{padding-top:45vh;padding-bottom:50vh}
+#editor::placeholder{color:var(--muted);opacity:.6}
+#mirror{position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;top:0;left:0;pointer-events:none;box-sizing:border-box}
+#preview{display:none;position:absolute;inset:0;overflow-y:auto;font-family:var(--font-editor);font-size:var(--fs);line-height:var(--lh)}
+#previewInner{max-width:var(--width);margin:0 auto;padding:48px 28px 30vh}
+#app.previewing #editor{display:none}
+#app.previewing #preview{display:block}
+#app.previewing .fmtbar{display:none}
+
+.show-sm{display:none!important}
+.statusbar{padding-bottom:max(6px, env(safe-area-inset-bottom))!important;display:flex;align-items:center;gap:14px;padding:6px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.statusbar b{color:var(--text);font-weight:600}
+.statusbar .grow{flex:1}
+.goal{display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:6px;padding:2px 6px}
+.goal:hover{background:var(--panel)}
+.goal .bar{width:80px;height:5px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.goal .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+
+/* modo foco */
+#app.focus #sidebar{margin-left:-300px}
+#app.focus .topbar,#app.focus .fmtbar,#app.focus .statusbar{opacity:0;transition:opacity .4s}
+#app.focus .topbar:hover,#app.focus .statusbar:hover{opacity:1}
+#exitFocus{display:none;position:fixed;right:16px;bottom:16px;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:7px 14px;color:var(--muted);font-size:12.5px;opacity:.5}
+#exitFocus:hover{opacity:1}
+#app.focus #exitFocus{display:block}
+
+/* ---------- pré-visualização markdown ---------- */
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{line-height:1.3;margin:1.4em 0 .5em}
+.md h1{font-size:1.9em}.md h2{font-size:1.5em}.md h3{font-size:1.25em}.md h4{font-size:1.1em}
+.md p{margin:0 0 1em}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{color:var(--c-head,inherit)}
+.md strong{color:var(--c-strong,inherit)}
+.md em{color:var(--c-em,inherit)}
+.md blockquote{color:var(--c-quote,var(--muted))!important;border-left-color:var(--c-head,var(--accent))!important}
+.md code{color:var(--c-code,inherit)}
+.md a{color:var(--c-link,var(--accent))!important}
+.md mark{background:var(--c-mark,#f4d35e88)!important}
+.screen .scene{color:var(--c-head,inherit)}
+.screen .char{color:var(--c-link,inherit)}
+.screen .paren{color:var(--c-quote,inherit)}
+.screen .trans{color:var(--c-em,inherit)}
+.md.indent p{text-indent:1.5em;margin:0}
+.md.indent p+p{margin-top:0}
+.md blockquote{margin:1em 0;padding:.2em 1em;border-left:3px solid var(--accent);color:var(--muted);font-style:italic}
+.md code{font-family:Consolas,"Courier New",monospace;font-size:.85em;background:var(--panel);padding:.1em .35em;border-radius:4px}
+.md pre{background:var(--panel);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.5}
+.md pre code{background:none;padding:0}
+.md hr{border:0;text-align:center;margin:2em 0}
+.md hr::after{content:"⁂";color:var(--muted);font-size:1.2em}
+.md img{max-width:100%;border-radius:6px}
+.md a{color:var(--accent)}
+.md ul,.md ol{padding-left:1.5em;margin:0 0 1em}
+.md li.task{list-style:none;margin-left:-1.3em}
+.md table{border-collapse:collapse;margin:1em 0;font-size:.9em}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px}
+.md mark{background:#f4d35e88;color:inherit;padding:0 2px;border-radius:2px}
+
+/* ---------- roteiro (fountain) ---------- */
+.screen{font-family:"Courier Prime","Courier New",Courier,monospace!important;font-size:16px!important;line-height:1.25!important;max-width:6.2in;margin:0 auto}
+.screen .tp{text-align:center;margin:3em 0 5em}
+.screen .tp .title{font-size:1.4em;font-weight:bold;text-transform:uppercase;text-decoration:underline;margin-bottom:1.5em}
+.screen .tp div{margin:.4em 0}
+.screen .scene{font-weight:bold;text-transform:uppercase;margin:1.6em 0 1em}
+.screen .action{margin:0 0 1em;white-space:pre-wrap}
+.screen .char{margin:1em 0 0 2.2in;text-transform:uppercase}
+.screen .paren{margin:0 0 0 1.6in;max-width:2in}
+.screen .dial{margin:0 0 1em 1in;max-width:3.5in;white-space:pre-wrap}
+.screen .dual{display:flex;gap:20px}
+.screen .dual>div{flex:1}
+.screen .dual .char{margin-left:1in}.screen .dual .paren{margin-left:.6in}.screen .dual .dial{margin-left:0;max-width:none}
+.screen .trans{text-align:right;text-transform:uppercase;margin:1em 0}
+.screen .center{text-align:center;margin:1em 0}
+.screen .section{color:var(--muted);font-family:system-ui,sans-serif;font-size:13px;margin:1.5em 0 .5em}
+.screen .syn{color:var(--muted);font-style:italic;font-family:system-ui,sans-serif;font-size:13px;margin:0 0 1em}
+.screen .note{color:var(--muted);background:var(--accent-soft);padding:0 3px;border-radius:3px}
+.screen .pb{border-top:1px dashed var(--line);margin:2em 0}
+.screen .lyric{font-style:italic;margin:0 0 .3em 1in}
+
+/* ---------- menus e janelas ---------- */
+.menu{position:fixed;z-index:100;background:var(--editor-bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;padding:5px;min-width:200px;max-height:70vh;overflow-y:auto}
+.menu button{display:flex;width:100%;text-align:left;padding:7px 10px;border-radius:6px;gap:9px;align-items:center}
+.menu button:hover{background:var(--panel)}
+.menu button.danger{color:var(--danger)}
+.menu .icon{width:16px;height:16px;color:var(--muted)}
+.menu .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 10px 3px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .k{margin-left:auto;font-size:11px;color:var(--muted)}
+
+.overlay{position:fixed;inset:0;background:#0006;z-index:90;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{min-width:0;max-width:100%;background:var(--editor-bg);border-radius:14px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px #0005;border:1px solid var(--line)}
+.modal.wide{width:min(900px,100%)}
+.modal h2{margin:0;padding:16px 20px;font-size:17px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.modal h2 .x{margin-left:auto}
+.modal .body{padding:16px 20px;overflow-y:auto}
+.modal .foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row label{flex:1}
+.row label small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.row select,.row input[type=number],.row input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 8px;min-width:150px}
+.row input[type=range]{width:150px;accent-color:var(--accent)}
+.row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tabs button{padding:6px 12px;border-radius:7px;color:var(--muted)}
+.tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.btn{padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.btn.dan{color:var(--danger)}
+.grid-exp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.grid-exp button{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;background:var(--panel)}
+.grid-exp button:hover{border-color:var(--accent)}
+.grid-exp b{display:block;margin-bottom:3px}
+.grid-exp span{color:var(--muted);font-size:12px}
+.hist{display:flex;gap:14px;min-height:50vh}
+.hist-list{width:220px;flex:none;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px}
+.hist-item{padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px}
+.hist-item:hover{background:var(--panel)}
+.hist-item.on{background:var(--accent-soft)}
+.hist-item small{display:block;color:var(--muted)}
+.hist-view{flex:1;overflow-y:auto;white-space:pre-wrap;font-family:var(--font-editor);font-size:15px;line-height:1.6;max-height:60vh}
+.hist-view ins{background:#3aa56b33;text-decoration:none}
+.hist-view del{background:#b4231833}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--panel);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:22px;font-family:Georgia,serif}
+.stat span{color:var(--muted);font-size:12px}
+.days{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:10px}
+.days div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.days i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.days small{font-size:10px;color:var(--muted)}
+.dict-res{line-height:1.6}
+.dict-res h3{margin:.6em 0 .2em;font-size:14px;color:var(--accent)}
+.dict-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dict-links a{padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;background:var(--panel)}
+.dict-links a:hover{border-color:var(--accent);color:var(--accent)}
+.dict-tabs{display:flex;gap:4px;margin:12px 0 8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);padding-bottom:8px}
+.dict-tabs::-webkit-scrollbar{display:none}
+.dict-tabs button{padding:6px 11px;border-radius:7px;color:var(--muted);white-space:nowrap;flex:none}
+.dict-tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dict-pane{min-height:40vh;max-height:58vh;overflow-y:auto;line-height:1.6;padding-right:4px}
+.dict-pane h3{margin:14px 0 6px;font-size:13px;color:var(--c-head,var(--accent));text-transform:uppercase;letter-spacing:.4px}
+.dict-pane ol{margin:0;padding-left:1.4em}.dict-pane li{margin-bottom:6px}
+.dict-word{font-family:Georgia,serif;font-size:26px;font-weight:600;margin-bottom:4px}
+.dict-gram{color:var(--muted);font-size:13px;margin-bottom:6px}
+.dict-ex{color:var(--muted);font-style:italic;font-size:13px;margin-top:2px}
+.dict-big{font-size:18px;font-family:Georgia,serif}
+.dict-ext{display:inline-block;margin-top:14px;color:var(--accent);font-size:13px;text-decoration:none}
+.dict-src{margin-top:10px;color:var(--muted);font-size:11.5px}
+.dict-wp{display:flex;gap:14px;align-items:flex-start}.dict-wp img{width:120px;border-radius:8px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 11px;border-radius:16px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+table.conj{border-collapse:collapse;font-size:13px;width:100%}
+table.conj th,table.conj td{border:1px solid var(--line);padding:4px 7px;text-align:left}
+table.conj th{background:var(--panel);font-weight:600}
+@media (max-width:760px){.overlay{padding:8px}.modal .body{padding:12px 14px}.dict-word{font-size:22px}.dict-wp{flex-direction:column}.dict-pane{max-height:60dvh}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:9px;z-index:200;font-size:13px;box-shadow:0 6px 20px #0003;animation:fade .2s}
+.note-box{background:var(--panel);border-radius:8px;padding:10px 12px;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:8px}
+
+#print{display:none}
+@media print{
+  @page{margin:2.2cm}
+  body{background:#fff!important;color:#000!important}
+  #app,.overlay,.toast,.menu{display:none!important}
+  #print{display:block;color:#000;font-family:var(--font-editor);font-size:12pt;line-height:1.6}
+  #print .screen{font-size:12pt!important}
+  #print h1,#print h2,#print h3{page-break-after:avoid}
+  #print .pb{page-break-after:always;border:0}
+  #print .md blockquote{color:#444}
+}
+@media (max-width:760px){
+  #sidebar{position:fixed;z-index:40;height:100%;box-shadow:0 0 40px #0004}
+  #app.no-sidebar #sidebar{margin-left:-310px}
+  #editor{padding:24px 18px 40vh}#previewInner{padding:24px 18px 40vh}
+  .hide-sm{display:none!important}
+  .show-sm{display:grid!important}
+  .topbar{padding:6px 6px;padding-top:max(6px, env(safe-area-inset-top))}
+  .side-head{padding-top:max(14px, env(safe-area-inset-top))}
+  #editor{font-size:max(16px, var(--fs))}
+  .modal{max-height:92dvh}
+  .menu button{padding:10px 12px}
+  .grid-exp{grid-template-columns:1fr 1fr}
+  #findBar input[type=text]{width:calc(50% - 6px)}
+  #titleInput{font-size:15px}
+  .hist{flex-direction:column}.hist-list{width:auto;max-height:180px;border-right:0;border-bottom:1px solid var(--line)}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="app" class="">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="brand"><span class="dot"><svg viewBox="0 0 64 64"><path d="M50 6C32 11 21 26 18 48l-6 10 9-7c18-3 30-15 33-33-5 5-10 7-15 9 5-5 9-12 11-21z"/></svg></span>Pena</div>
+      <button class="btn-primary" id="newDocBtn" title="Novo documento (Alt+N)"><svg class="icon"><use href="#i-plus"/></svg>Novo</button>
+    </div>
+    <div class="search"><svg class="icon"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Buscar em tudo…"></div>
+    <div class="folders" id="folders"></div>
+    <div class="list-head"><span id="listTitle">Todos</span>
+      <select id="sortSel" title="Ordenar">
+        <option value="updated">Recentes</option>
+        <option value="created">Criação</option>
+        <option value="title">A–Z</option>
+        <option value="words">Tamanho</option>
+      </select>
+    </div>
+    <div id="docList"></div>
+    <div class="side-foot">
+      <span id="storageInfo" class="grow"></span>
+      <button class="ib" id="cloudBtn" data-tip="Nuvem e login"><svg class="icon"><use href="#i-cloud"/></svg></button>
+      <button class="ib" id="statsBtn" data-tip="Estatísticas"><svg class="icon"><use href="#i-chart"/></svg></button>
+      <button class="ib" id="backupBtn" data-tip="Backup e importar"><svg class="icon"><use href="#i-archive"/></svg></button>
+      <button class="ib" id="settingsBtn" data-tip="Configurações"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div class="topbar">
+      <button class="ib" id="sideToggle" data-tip="Biblioteca"><svg class="icon"><use href="#i-sidebar"/></svg></button>
+      <input id="titleInput" placeholder="Sem título" spellcheck="false" autocomplete="off">
+      <select id="formatSel" class="hide-sm" title="Formato do documento">
+        <option value="md">Markdown</option>
+        <option value="fountain">Roteiro</option>
+        <option value="txt">Texto puro</option>
+      </select>
+      <span id="saveState" class="hide-sm"><span class="d"></span><span class="l">Salvo</span></span>
+      <span class="sep hide-sm"></span>
+      <button class="ib" id="previewBtn" data-tip="Pré-visualizar (Ctrl+E)"><svg class="icon"><use href="#i-eye"/></svg></button>
+      <button class="ib hide-sm" id="typewriterBtn" data-tip="Máquina de escrever"><svg class="icon"><use href="#i-type"/></svg></button>
+      <button class="ib hide-sm" id="focusBtn" data-tip="Modo foco (Ctrl+Shift+F)"><svg class="icon"><use href="#i-focus"/></svg></button>
+      <button class="ib hide-sm" id="findBtn" data-tip="Buscar e substituir (Ctrl+F)"><svg class="icon"><use href="#i-find"/></svg></button>
+      <button class="ib hide-sm" id="dictBtn" data-tip="Dicionário (Ctrl+D)"><svg class="icon"><use href="#i-book"/></svg></button>
+      <button class="ib hide-sm" id="historyBtn" data-tip="Histórico de versões"><svg class="icon"><use href="#i-clock"/></svg></button>
+      <button class="ib" id="exportBtn" data-tip="Exportar / imprimir"><svg class="icon"><use href="#i-share"/></svg></button>
+      <button class="ib show-sm" id="moreBtn"><svg class="icon"><use href="#i-dots"/></svg></button>
+    </div>
+    <div class="fmtbar" id="fmtbar"></div>
+    <div id="findBar">
+      <input type="text" id="findIn" placeholder="Buscar">
+      <input type="text" id="replIn" placeholder="Substituir por">
+      <span class="cnt" id="findCnt"></span>
+      <button class="sbtn" id="findPrev">↑</button>
+      <button class="sbtn" id="findNext">↓</button>
+      <button class="sbtn" id="replOne">Substituir</button>
+      <button class="sbtn" id="replAll">Substituir tudo</button>
+      <label class="chk"><input type="checkbox" id="findCase"> Aa</label>
+      <label class="chk"><input type="checkbox" id="findWord"> Palavra inteira</label>
+      <button class="ib" id="findClose" style="margin-left:auto"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="scroller">
+      <textarea id="editor" spellcheck="true" placeholder="Comece a escrever…"></textarea>
+      <div id="preview"><div id="previewInner"></div></div>
+      <div id="mirror"></div>
+    </div>
+    <div class="statusbar">
+      <span><b id="stWords">0</b> palavras</span>
+      <span class="hide-sm"><b id="stChars">0</b> caracteres</span>
+      <span class="hide-sm"><b id="stParas">0</b> parágrafos</span>
+      <span><b id="stRead">0</b> min de leitura</span>
+      <span id="stSel"></span>
+      <span class="grow"></span>
+      <span class="hide-sm">Hoje: <b id="stToday">0</b></span>
+      <span class="goal" id="goalBox" title="Definir meta de palavras"><span id="goalTxt">Definir meta</span><span class="bar"><i id="goalBar"></i></span></span>
+    </div>
+  </main>
+  <button id="exitFocus">Sair do modo foco (Esc)</button>
+</div>
+<div id="print"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V4h10v5M7 13h.01M11 13h.01M15 13h.01M8 17h8"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m19 19-4.5-4.5M7.5 10h5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 13h6M13 10l3 3-3 3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-olist" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 4v4M3 18h3l-3 3h3"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M7 17c-2 0-3-1.5-3-4 0-3 2-6 5-7M17 17c-2 0-3-1.5-3-4 0-3 2-6 5-7"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-hr" viewBox="0 0 24 24"><path d="M3 12h18"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="i-clockplus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5A3.8 3.8 0 0 1 17.5 18z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+</svg>
+
+<script>
+"use strict";
+/* =====================================================================
+   Pena — editor de escrita pessoal. Tudo fica no seu navegador
+   (IndexedDB), com cópia de emergência a cada tecla.
+   ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+};
+const ico = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'icon'); s.innerHTML = `<use href="#i-${n}"/>`; return s; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const todayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function countWords(t) { const m = t.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu); return m ? m.length : 0; }
+function fmtDate(ts) {
+  const d = new Date(ts), now = new Date();
+  const diff = (now - d) / 1000;
+  if (diff < 60) return 'agora';
+  if (diff < 3600) return Math.floor(diff / 60) + ' min atrás';
+  if (todayKey(d) === todayKey(now)) return 'hoje, ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  if (todayKey(d) === todayKey(y)) return 'ontem, ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+function toast(msg, ms = 2200) {
+  const t = el('div', { class: 'toast' }, msg); document.body.append(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+/* ---------------------------- banco de dados ---------------------------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('pena', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        db.createObjectStore('docs', { keyPath: 'id' });
+        db.createObjectStore('folders', { keyPath: 'id' });
+        const v = db.createObjectStore('versions', { keyPath: 'id' });
+        v.createIndex('docId', 'docId');
+        db.createObjectStore('kv');
+      };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode);
+      const s = t.objectStore(store);
+      let out; const r = fn(s);
+      if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  all(store) { return this.tx(store, 'readonly', s => s.getAll()); },
+  get(store, key) { return this.tx(store, 'readonly', s => s.get(key)); },
+  put(store, val, key) { return this.tx(store, 'readwrite', s => key !== undefined ? s.put(val, key) : s.put(val)); },
+  del(store, key) { return this.tx(store, 'readwrite', s => s.delete(key)); },
+  byIndex(store, idx, val) { return this.tx(store, 'readonly', s => s.index(idx).getAll(val)); },
+  clear(store) { return this.tx(store, 'readwrite', s => s.clear()); },
+};
+
+/* ----------------------------- configurações ----------------------------- */
+const DEFAULTS = {
+  theme: 'claro', font: 'serif', fs: 19, lh: 1.75, width: 720, typewriter: false,
+  spell: true, smartQuotes: false, autoSnapMin: 10, sort: 'updated', indent: false,
+  sidebar: true, dailyGoal: 0, autoPair: false,
+};
+const FONTS = {
+  serif: { n: 'Serifa clássica', v: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif' },
+  book: { n: 'Livro (Garamond)', v: '"EB Garamond", Garamond, "Adobe Garamond Pro", "Times New Roman", serif' },
+  sans: { n: 'Sem serifa', v: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  humanist: { n: 'Humanista', v: '"Gill Sans", "Gill Sans MT", Calibri, "Trebuchet MS", sans-serif' },
+  mono: { n: 'Monoespaçada', v: '"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' },
+  courier: { n: 'Máquina de escrever', v: '"Courier Prime", "Courier New", Courier, monospace' },
+};
+const THEMES = { claro: '#faf7f2', sepia: '#efe4cf', papel: '#ffffff', escuro: '#1c1b19', floresta: '#18211d', preto: '#000000', 'beautiful-dracula': '#1E1F35', 'beautiful-dracula-darker': '#191a2c', dracula: '#282a36' };
+const THEME_NAMES = { claro: 'Creme', sepia: 'Sépia', papel: 'Papel branco', escuro: 'Escuro', floresta: 'Floresta', preto: 'Preto (AMOLED)', 'beautiful-dracula': 'Beautiful Dracula', 'beautiful-dracula-darker': 'Beautiful Dracula Darker', dracula: 'Dracula clássico' };
+const THEME_SWATCH = { 'beautiful-dracula': 'conic-gradient(#ff1daf 0 25%,#ffd29c 0 50%,#21E4B3 0 75%,#1E1F35 0)', 'beautiful-dracula-darker': 'conic-gradient(#f64c8a 0 25%,#EAC394 0 50%,#6ce890 0 75%,#191a2c 0)', dracula: 'conic-gradient(#ff79c6 0 25%,#bd93f9 0 50%,#50fa7b 0 75%,#282a36 0)' };
+let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('pena_settings') || '{}'));
+function saveSettings() { localStorage.setItem('pena_settings', JSON.stringify(S)); applySettings(); }
+function applySettings() {
+  document.documentElement.dataset.theme = S.theme;
+  const r = document.documentElement.style;
+  r.setProperty('--font-editor', FONTS[S.font]?.v || FONTS.serif.v);
+  r.setProperty('--fs', S.fs + 'px'); r.setProperty('--lh', S.lh); r.setProperty('--width', S.width + 'px');
+  document.querySelector('meta[name=theme-color]').content = THEMES[S.theme];
+  app.classList.toggle('typewriter', S.typewriter);
+  app.classList.toggle('no-sidebar', !S.sidebar);
+  $('#typewriterBtn').classList.toggle('on', S.typewriter);
+  ed.spellcheck = S.spell;
+  $('#sortSel').value = S.sort;
+  autoGrow();
+}
+
+/* -------------------------------- estado -------------------------------- */
+const app = $('#app'), ed = $('#editor'), preview = $('#previewInner'), previewBox = $('#preview');
+let docs = [], folders = [], cur = null, filter = 'all', query = '';
+let saveTimer = null, dirty = false, lastSavedWords = 0;
+const daily = JSON.parse(localStorage.getItem('pena_daily') || '{}');
+
+function curDoc() { return docs.find(d => d.id === cur); }
+
+/* ------------------------------ salvamento ------------------------------ */
+function setSaveState(s) {
+  const b = $('#saveState'); b.className = s === 'ok' ? '' : s;
+  b.querySelector('.l').textContent = s === 'saving' ? 'Salvando…' : s === 'error' ? 'Erro ao salvar!' : 'Salvo';
+}
+function markDirty() {
+  const d = curDoc(); if (!d) return;
+  d.content = ed.value; d.updated = Date.now(); dirty = true;
+  // cópia de emergência (sobrevive a fechar a aba / travar); em textos enormes, no máximo 1x por segundo
+  clearTimeout(pendTimer);
+  if (!isBig() || Date.now() - lastPend > 1000) writePending(d); else pendTimer = setTimeout(() => writePending(d), 400);
+  setSaveState('saving');
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+let pendTimer = 0, lastPend = 0;
+function writePending(d) {
+  lastPend = Date.now();
+  try { localStorage.setItem('pena_pending', JSON.stringify({ id: d.id, title: d.title, content: d.content, format: d.format, t: d.updated })); } catch (e) { }
+}
+async function flush() {
+  clearTimeout(saveTimer);
+  const d = curDoc(); if (!d || !dirty) return;
+  dirty = false;
+  const w = countWords(d.content);
+  const delta = w - lastSavedWords;
+  if (delta > 0) { const k = todayKey(); daily[k] = (daily[k] || 0) + delta; localStorage.setItem('pena_daily', JSON.stringify(daily)); Cloud.pushDaily(); }
+  lastSavedWords = w; d.words = w;
+  try {
+    await saveDoc(d);
+    clearTimeout(pendTimer); if (!dirty) localStorage.removeItem('pena_pending');
+    setSaveState('ok');
+    maybeAutoSnapshot(d);
+    FolderSync.write(d);
+  } catch (e) { console.error(e); dirty = true; setSaveState('error'); toast('Não foi possível salvar. Faça um backup agora!', 5000); }
+  renderList();
+}
+window.addEventListener('beforeunload', e => { if (dirty) { flush(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+setInterval(() => { if (dirty) flush(); }, 5000);
+
+/* ------------------- gravação local + envio para a nuvem ------------------ */
+function saveDoc(d) { d.syncT = Date.now(); Cloud.push(d); return DB.put('docs', d); }
+function saveFolder(f) { f.syncT = Date.now(); Cloud.pushFolder(f); return DB.put('folders', f); }
+function delDoc(id) { Cloud.tomb('docs', id); return DB.del('docs', id); }
+function delFolder(id) { Cloud.tomb('folders', id); return DB.del('folders', id); }
+
+/* --------------------------- histórico/versões -------------------------- */
+async function snapshot(d, label = '') {
+  const vs = await DB.byIndex('versions', 'docId', d.id);
+  const last = vs.sort((a, b) => b.t - a.t)[0];
+  if (last && last.content === d.content && !label) return false;
+  await DB.put('versions', { id: uid(), docId: d.id, t: Date.now(), content: d.content, title: d.title, words: countWords(d.content), label });
+  // mantém no máximo 80 versões automáticas por documento
+  const autos = vs.filter(v => !v.label).sort((a, b) => b.t - a.t);
+  for (const v of autos.slice(79)) await DB.del('versions', v.id);
+  d.lastSnap = Date.now();
+  return true;
+}
+function maybeAutoSnapshot(d) {
+  if (!S.autoSnapMin) return;
+  if (!d.lastSnap || Date.now() - d.lastSnap > S.autoSnapMin * 60000) snapshot(d).then(() => saveDoc(d));
+}
+
+/* ------------------------------- documentos ------------------------------ */
+function newDoc(format = 'md', content = '', title = '') {
+  const d = { id: uid(), title, content, format, folderId: (filter !== 'all' && filter !== 'pinned' && filter !== 'trash') ? filter : null, created: Date.now(), updated: Date.now(), pinned: false, trashed: false, goal: 0, words: countWords(content) };
+  docs.push(d); saveDoc(d);
+  if (filter === 'trash' || filter === 'pinned') filter = 'all';
+  return d;
+}
+async function openDoc(id) {
+  await flush();
+  cur = id; const d = curDoc();
+  localStorage.setItem('pena_last', id);
+  ed.value = d ? d.content : '';
+  $('#titleInput').value = d ? d.title : '';
+  $('#formatSel').value = d ? d.format : 'md';
+  lastSavedWords = d ? countWords(d.content) : 0;
+  ed.disabled = !d || d.trashed;
+  $('#titleInput').disabled = !d || d.trashed;
+  ed.placeholder = !d ? 'Crie um documento para começar.' : d.trashed ? 'Este documento está na lixeira. Restaure-o para editar.' : d.format === 'fountain' ? 'INT. CASA - NOITE\n\nComece seu roteiro…' : 'Comece a escrever…';
+  buildFmtBar(); autoGrow(); updateStats(); renderList(); setSaveState('ok');
+  if (app.classList.contains('previewing')) renderPreview();
+  ed.scrollTop = 0; previewBox.scrollTop = 0;
+  if (innerWidth < 760 && d) { S.sidebar = false; applySettings(); }
+  if (d && !d.trashed && !app.classList.contains('previewing')) ed.focus({ preventScroll: true }), ed.setSelectionRange(d.caret || 0, d.caret || 0), scrollToCaret(true);
+}
+async function trashDoc(d) { d.trashed = true; d.updated = Date.now(); await saveDoc(d); if (cur === d.id) pickAnother(); renderAll(); toast('Movido para a lixeira'); }
+async function restoreDoc(d) { d.trashed = false; await saveDoc(d); renderAll(); toast('Restaurado'); if (cur === d.id) openDoc(d.id); }
+async function destroyDoc(d) {
+  if (!confirm(`Excluir "${d.title || 'Sem título'}" para sempre? Isso não pode ser desfeito.`)) return;
+  docs = docs.filter(x => x.id !== d.id); await delDoc(d.id);
+  for (const v of await DB.byIndex('versions', 'docId', d.id)) await DB.del('versions', v.id);
+  FolderSync.remove(d);
+  if (cur === d.id) pickAnother(); renderAll();
+}
+function pickAnother() { const v = visibleDocs(); cur = null; openDoc(v[0]?.id || null); }
+async function duplicateDoc(d) {
+  const c = newDoc(d.format, d.content, (d.title || 'Sem título') + ' (cópia)'); c.folderId = d.folderId; await saveDoc(c);
+  renderAll(); openDoc(c.id);
+}
+
+/* ------------------------------ barra lateral ---------------------------- */
+function visibleDocs() {
+  let v = docs.filter(d => filter === 'trash' ? d.trashed : !d.trashed);
+  if (filter === 'pinned') v = v.filter(d => d.pinned);
+  else if (filter !== 'all' && filter !== 'trash') v = v.filter(d => d.folderId === filter);
+  if (query) {
+    const q = query.toLowerCase();
+    v = v.filter(d => (d.title || '').toLowerCase().includes(q) || d.content.toLowerCase().includes(q));
+  }
+  const s = S.sort;
+  v.sort((a, b) => (b.pinned - a.pinned) || (s === 'title' ? (a.title || '').localeCompare(b.title || '', 'pt') : s === 'created' ? b.created - a.created : s === 'words' ? (b.words || 0) - (a.words || 0) : b.updated - a.updated));
+  return v;
+}
+function renderFolders() {
+  const box = $('#folders'); box.innerHTML = '';
+  const live = docs.filter(d => !d.trashed);
+  const item = (id, name, icon, count, more) => {
+    const f = el('div', { class: 'folder' + (filter === id ? ' active' : ''), onclick: () => { filter = id; renderAll(); } },
+      ico(icon), el('span', { class: 'name' }, name), el('span', { class: 'count' }, count || ''));
+    if (more) { const m = el('button', { class: 'more', title: 'Opções', onclick: e => { e.stopPropagation(); more(e); } }, ico('dots')); f.append(m); }
+    box.append(f);
+  };
+  item('all', 'Todos os textos', 'files', live.length);
+  item('pinned', 'Fixados', 'pin', live.filter(d => d.pinned).length);
+  for (const f of folders.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt')))
+    item(f.id, f.name, 'folder', live.filter(d => d.folderId === f.id).length, e => folderMenu(e, f));
+  item('trash', 'Lixeira', 'trash', docs.filter(d => d.trashed).length);
+  box.append(el('button', { class: 'folder-add', onclick: addFolder }, ico('plus'), 'Nova pasta'));
+  const t = filter === 'all' ? 'Todos' : filter === 'pinned' ? 'Fixados' : filter === 'trash' ? 'Lixeira' : (folders.find(f => f.id === filter)?.name || 'Todos');
+  $('#listTitle').textContent = query ? `Busca: “${query}”` : t;
+}
+function snippet(d) {
+  let t = d.content.replace(/^#+\s*/gm, '').replace(/[*_`>~\[\]]/g, '').replace(/\s+/g, ' ').trim();
+  if (query) { const i = t.toLowerCase().indexOf(query.toLowerCase()); if (i > 40) t = '…' + t.slice(i - 30); }
+  return t.slice(0, 160) || 'Vazio';
+}
+function renderList() {
+  const box = $('#docList'); box.innerHTML = '';
+  const v = visibleDocs();
+  if (!v.length) {
+    box.append(el('div', { class: 'empty' }, query ? 'Nada encontrado.' : filter === 'trash' ? 'A lixeira está vazia.' : 'Nenhum texto aqui ainda.\nClique em “Novo” para começar.'));
+  }
+  for (const d of v) {
+    const fmt = d.format === 'fountain' ? el('span', { class: 'badge' }, 'ROTEIRO') : null;
+    const item = el('div', { class: 'doc' + (d.id === cur ? ' active' : ''), onclick: () => openDoc(d.id) },
+      el('div', { class: 't' }, d.pinned ? ico('pin') : null, el('span', { style: 'overflow:hidden;text-overflow:ellipsis' }, d.title || 'Sem título'), fmt),
+      el('div', { class: 's' }, snippet(d)),
+      el('div', { class: 'm' }, fmtDate(d.updated) + ' · ' + (d.words ?? countWords(d.content)) + ' palavras'),
+      el('button', { class: 'more', title: 'Opções', onclick: e => { e.stopPropagation(); docMenu(e, d); } }, ico('dots')));
+    item.querySelector('.t .icon')?.setAttribute('style', 'width:13px;height:13px;color:var(--accent)');
+    box.append(item);
+  }
+  if (filter === 'trash' && v.length) box.append(el('button', { class: 'folder-add', style: 'justify-content:center;color:var(--danger)', onclick: emptyTrash }, 'Esvaziar lixeira'));
+}
+function renderAll() { renderFolders(); renderList(); }
+async function emptyTrash() {
+  const t = docs.filter(d => d.trashed);
+  if (!confirm(`Excluir ${t.length} documento(s) para sempre?`)) return;
+  for (const d of t) { await delDoc(d.id); for (const v of await DB.byIndex('versions', 'docId', d.id)) await DB.del('versions', v.id); FolderSync.remove(d); }
+  docs = docs.filter(d => !d.trashed); if (!curDoc()) pickAnother(); renderAll();
+}
+async function addFolder() {
+  const name = prompt('Nome da nova pasta:'); if (!name?.trim()) return;
+  const f = { id: uid(), name: name.trim() }; folders.push(f); await saveFolder(f); filter = f.id; renderAll();
+}
+
+/* --------------------------------- menus --------------------------------- */
+let openMenuEl = null;
+function closeMenu() { openMenuEl?.remove(); openMenuEl = null; }
+function showMenu(e, items) {
+  closeMenu();
+  const m = el('div', { class: 'menu' });
+  for (const it of items) {
+    if (it === '-') { m.append(el('hr')); continue; }
+    if (it.label) { m.append(el('div', { class: 'lbl' }, it.label)); continue; }
+    m.append(el('button', { class: it.danger ? 'danger' : '', onclick: () => { closeMenu(); it.fn(); } }, it.icon ? ico(it.icon) : el('span', { style: 'width:16px' }), it.text, it.k ? el('span', { class: 'k' }, it.k) : null));
+  }
+  document.body.append(m); openMenuEl = m;
+  const r = (e.currentTarget || e.target).getBoundingClientRect();
+  let x = r.left, y = r.bottom + 4;
+  const mr = m.getBoundingClientRect();
+  if (x + mr.width > innerWidth - 8) x = innerWidth - mr.width - 8;
+  if (y + mr.height > innerHeight - 8) y = Math.max(8, r.top - mr.height - 4);
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+}
+document.addEventListener('mousedown', e => { if (openMenuEl && !openMenuEl.contains(e.target)) closeMenu(); });
+function docMenu(e, d) {
+  if (d.trashed) return showMenu(e, [
+    { icon: 'undo', text: 'Restaurar', fn: () => restoreDoc(d) },
+    { icon: 'trash', text: 'Excluir para sempre', danger: true, fn: () => destroyDoc(d) },
+  ]);
+  const moves = [{ label: 'Mover para' }, ...(d.folderId ? [{ icon: 'files', text: 'Sem pasta', fn: () => moveDoc(d, null) }] : []),
+    ...folders.filter(f => f.id !== d.folderId).map(f => ({ icon: 'folder', text: f.name, fn: () => moveDoc(d, f.id) })),
+    { icon: 'plus', text: 'Nova pasta…', fn: async () => { const n = prompt('Nome da pasta:'); if (!n?.trim()) return; const f = { id: uid(), name: n.trim() }; folders.push(f); await saveFolder(f); moveDoc(d, f.id); } }];
+  showMenu(e, [
+    { icon: 'pin', text: d.pinned ? 'Desafixar' : 'Fixar no topo', fn: async () => { d.pinned = !d.pinned; await saveDoc(d); renderAll(); } },
+    { icon: 'copy', text: 'Duplicar', fn: () => duplicateDoc(d) },
+    { icon: 'share', text: 'Exportar…', fn: async () => { if (cur !== d.id) await openDoc(d.id); exportDialog(); } },
+    '-', ...moves, '-',
+    { icon: 'trash', text: 'Mover para a lixeira', danger: true, fn: () => trashDoc(d) },
+  ]);
+}
+async function moveDoc(d, fid) { d.folderId = fid; await saveDoc(d); renderAll(); toast('Movido'); }
+function folderMenu(e, f) {
+  showMenu(e, [
+    { icon: 'edit', text: 'Renomear', fn: async () => { const n = prompt('Novo nome:', f.name); if (!n?.trim()) return; f.name = n.trim(); await saveFolder(f); renderAll(); } },
+    { icon: 'share', text: 'Exportar pasta (.md)', fn: () => exportFolder(f) },
+    { icon: 'trash', text: 'Excluir pasta', danger: true, fn: async () => {
+      if (!confirm(`Excluir a pasta "${f.name}"? Os textos dela vão para "Todos os textos" (não são apagados).`)) return;
+      for (const d of docs.filter(d => d.folderId === f.id)) { d.folderId = null; await saveDoc(d); }
+      folders = folders.filter(x => x.id !== f.id); await delFolder(f.id); if (filter === f.id) filter = 'all'; renderAll();
+    } },
+  ]);
+}
+
+/* --------------------------- editor: utilidades -------------------------- */
+function autoGrow() { /* o editor rola sozinho; nada a redimensionar */ }
+const isBig = () => ed.value.length > 60000;
+const MIRROR_PROPS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent', 'tabSize', 'paddingTop', 'paddingLeft', 'paddingRight'];
+function caretY(pos) {
+  const m = $('#mirror'), cs = getComputedStyle(ed);
+  for (const p of MIRROR_PROPS) m.style[p] = cs[p];
+  m.style.width = ed.clientWidth + 'px';
+  m.textContent = ed.value.slice(0, pos);
+  const sp = document.createElement('span'); sp.textContent = '\u200b'; m.append(sp);
+  const y = sp.offsetTop;
+  m.textContent = '';
+  return y;
+}
+let twRaf = 0;
+function scrollToCaret(force) {
+  if (!S.typewriter && !force) return;
+  cancelAnimationFrame(twRaf);
+  twRaf = requestAnimationFrame(() => {
+    const y = caretY(ed.selectionEnd);
+    const lh = parseFloat(getComputedStyle(ed).lineHeight) || 30;
+    if (S.typewriter) ed.scrollTop = y - ed.clientHeight / 2 + lh / 2;
+    else if (y < ed.scrollTop + 40 || y + lh > ed.scrollTop + ed.clientHeight - 40) ed.scrollTop = y - ed.clientHeight / 3;
+  });
+}
+function replaceRange(start, end, text, selStart, selEnd) {
+  ed.focus();
+  ed.setSelectionRange(start, end);
+  // execCommand mantém o desfazer (Ctrl+Z) funcionando
+  // execCommand já dispara o evento "input" (que salva); o plano B não
+  if (!document.execCommand('insertText', false, text)) { ed.setRangeText(text, start, end, 'end'); onEdit(); }
+  if (selStart != null) ed.setSelectionRange(selStart, selEnd ?? selStart);
+}
+function wrap(before, after = before, placeholder = 'texto') {
+  const s = ed.selectionStart, e = ed.selectionEnd, v = ed.value;
+  const sel = v.slice(s, e);
+  if (sel && v.slice(s - before.length, s) === before && v.slice(e, e + after.length) === after) {
+    replaceRange(s - before.length, e + after.length, sel, s - before.length, e - before.length); return;
+  }
+  const inner = sel || placeholder;
+  replaceRange(s, e, before + inner + after, s + before.length, s + before.length + inner.length);
+}
+function lineRange() {
+  const v = ed.value; const s = v.lastIndexOf('\n', ed.selectionStart - 1) + 1;
+  let e = v.indexOf('\n', ed.selectionEnd); if (e < 0) e = v.length;
+  if (ed.selectionEnd > ed.selectionStart && v[ed.selectionEnd - 1] === '\n') e = ed.selectionEnd - 1;
+  return [s, e];
+}
+function togglePrefix(prefix, re) {
+  const [s, e] = lineRange(); const lines = ed.value.slice(s, e).split('\n');
+  const all = lines.every(l => re ? re.test(l) && l.startsWith(prefix) : l.startsWith(prefix));
+  let n = 1;
+  const out = lines.map(l => {
+    const clean = l.replace(/^(#{1,6} |> |- \[[ x]\] |[-*+] |\d+\. )/, '');
+    if (all) return clean;
+    const p = prefix === '1. ' ? (n++) + '. ' : prefix;
+    return p + clean;
+  }).join('\n');
+  replaceRange(s, e, out, s, s + out.length);
+}
+function insertBlock(text, cursorOffset) {
+  const s = ed.selectionStart, v = ed.value;
+  const pre = s > 0 && v[s - 1] !== '\n' ? '\n\n' : (s > 1 && v[s - 2] !== '\n' ? '\n' : '');
+  const t = pre + text;
+  replaceRange(s, ed.selectionEnd, t, s + pre.length + (cursorOffset ?? text.length));
+}
+
+/* ------------------------- barra de formatação --------------------------- */
+function buildFmtBar() {
+  const bar = $('#fmtbar'); bar.innerHTML = '';
+  const d = curDoc();
+  const b = (label, title, fn, icon) => bar.append(el('button', { class: 'fb', title, onmousedown: e => e.preventDefault(), onclick: () => { if (!ed.disabled) fn(); } }, icon ? ico(icon) : null, label));
+  if (!d || d.format === 'txt') { bar.style.display = d ? 'flex' : 'none';
+    if (d) { b('—', 'Travessão', () => replaceRange(ed.selectionStart, ed.selectionEnd, '—')); b('“ ”', 'Aspas', () => wrap('“', '”', 'citação')); b('…', 'Reticências', () => replaceRange(ed.selectionStart, ed.selectionEnd, '…')); b('Data', 'Inserir data', () => replaceRange(ed.selectionStart, ed.selectionEnd, new Date().toLocaleDateString('pt-BR', { dateStyle: 'long' }))); }
+    return; }
+  bar.style.display = 'flex';
+  if (d.format === 'md') {
+    b('B', 'Negrito (Ctrl+B)', () => wrap('**'));
+    b('I', 'Itálico (Ctrl+I)', () => wrap('*'));
+    b('S', 'Riscado', () => wrap('~~'));
+    b('H1', 'Título 1', () => togglePrefix('# ', /^# /));
+    b('H2', 'Título 2', () => togglePrefix('## ', /^## /));
+    b('H3', 'Título 3', () => togglePrefix('### ', /^### /));
+    b('', 'Citação', () => togglePrefix('> '), 'quote');
+    b('', 'Lista', () => togglePrefix('- '), 'list');
+    b('', 'Lista numerada', () => togglePrefix('1. ', /^\d+\. /), 'olist');
+    b('', 'Lista de tarefas', () => togglePrefix('- [ ] '), 'check');
+    b('', 'Link (Ctrl+K)', insertLink, 'link');
+    b('', 'Imagem', () => wrap('![', '](https://)', 'descrição'), 'image');
+    b('', 'Código', () => wrap('`'), 'code');
+    b('', 'Separador de cena', () => insertBlock('***\n\n'), 'hr');
+    b('Marca', 'Marca-texto', () => wrap('==', '==', 'destaque'));
+    b('—', 'Travessão', () => replaceRange(ed.selectionStart, ed.selectionEnd, '—'));
+    b('“ ”', 'Aspas', () => wrap('“', '”', 'citação'));
+    b('Tabela', 'Tabela', () => insertBlock('| Coluna 1 | Coluna 2 |\n| --- | --- |\n| texto | texto |\n\n', 2));
+    b('Data', 'Inserir data', () => replaceRange(ed.selectionStart, ed.selectionEnd, new Date().toLocaleDateString('pt-BR', { dateStyle: 'long' })));
+  } else {
+    b('Cena', 'Cabeçalho de cena', () => { const t = prompt('Local e momento (ex: INT. COZINHA - NOITE):', 'INT. '); if (t) insertBlock(t.toUpperCase() + '\n\n'); });
+    b('Ação', 'Linha de ação', () => insertBlock('', 0));
+    b('Personagem', 'Personagem + fala', () => { const n = prompt('Nome do personagem:', lastCharacters()[0] || ''); if (n) insertBlock(n.toUpperCase() + '\n'); });
+    for (const c of lastCharacters().slice(0, 5)) b(c, 'Fala de ' + c, () => insertBlock(c + '\n'));
+    b('(parêntese)', 'Parêntese / rubrica', () => { const s = ed.selectionStart, v = ed.value; const pre = v[s - 1] === '\n' || s === 0 ? '' : '\n'; replaceRange(s, s, pre + '()\n', s + pre.length + 1); });
+    b('Transição', 'Transição', () => insertBlock('CORTA PARA:\n\n'));
+    b('> Centro <', 'Texto centralizado', () => wrap('> ', ' <', 'FIM'));
+    b('[[Nota]]', 'Nota (não aparece na impressão)', () => wrap('[[', ']]', 'nota'));
+    b('# Seção', 'Seção / ato', () => insertBlock('# ATO 1\n\n'));
+    b('= Sinopse', 'Sinopse', () => insertBlock('= '));
+    b('Quebra de página', 'Quebra de página', () => insertBlock('===\n\n'));
+    b('Título', 'Página de título', () => { ed.setSelectionRange(0, 0); replaceRange(0, 0, 'Title: TÍTULO DO ROTEIRO\nCredit: Escrito por\nAuthor: Seu Nome\nDraft date: ' + new Date().toLocaleDateString('pt-BR') + '\n\n', 7, 23); });
+  }
+}
+function lastCharacters() {
+  const v = ed.value, re = /(?:^|\n\n)([A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 .'\-]{1,30})(?: \(.*\))?\n(?=[^\n])/g; const seen = new Map(); let m;
+  while ((m = re.exec(v))) { const n = m[1].trim(); if (/^(INT|EXT|EST|I\/E)[. ]/.test(n) || /:$/.test(n)) continue; seen.set(n, (seen.get(n) || 0) + 1); }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+function insertLink() {
+  const sel = ed.value.slice(ed.selectionStart, ed.selectionEnd);
+  const url = prompt('Endereço do link:', 'https://'); if (!url) return;
+  const s = ed.selectionStart; const t = `[${sel || 'texto do link'}](${url})`;
+  replaceRange(s, ed.selectionEnd, t, s + 1, s + 1 + (sel || 'texto do link').length);
+}
+
+/* ----------------------------- eventos editor ---------------------------- */
+function onEdit() { autoGrow(); markDirty(); updateStats(); scrollToCaret(); if (findOpen) countMatches(); }
+ed.addEventListener('input', onEdit);
+ed.addEventListener('keyup', e => { if (e.key.startsWith('Arrow') || e.key === 'PageUp' || e.key === 'PageDown') scrollToCaret(); });
+ed.addEventListener('click', () => scrollToCaret());
+document.addEventListener('selectionchange', () => {
+  if (document.activeElement !== ed) return;
+  const d = curDoc(); if (d) d.caret = ed.selectionStart;
+  const sel = ed.value.slice(ed.selectionStart, ed.selectionEnd);
+  $('#stSel').textContent = sel ? `(${countWords(sel)} selecionadas)` : '';
+});
+ed.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  const d = curDoc();
+  if (mod && !e.shiftKey && d?.format === 'md') {
+    if (k === 'b') { e.preventDefault(); wrap('**'); return; }
+    if (k === 'i') { e.preventDefault(); wrap('*'); return; }
+    if (k === 'k') { e.preventDefault(); insertLink(); return; }
+  }
+  if (e.key === 'Tab' && !mod) {
+    e.preventDefault();
+    const s = ed.selectionStart, v = ed.value;
+    const [ls] = lineRange(); const line = v.slice(ls, v.indexOf('\n', ls) < 0 ? v.length : v.indexOf('\n', ls));
+    if (/^\s*([-*+]|\d+\.) /.test(line) && d?.format === 'md') {
+      if (e.shiftKey) { if (line.startsWith('  ')) replaceRange(ls, ls + 2, '', s - 2); }
+      else replaceRange(ls, ls, '  ', s + 2);
+    } else if (!e.shiftKey) replaceRange(s, ed.selectionEnd, '\t');
+    return;
+  }
+  if (e.key === 'Enter' && !e.shiftKey && d?.format === 'md') {
+    // continua listas automaticamente
+    const s = ed.selectionStart, v = ed.value; const ls = v.lastIndexOf('\n', s - 1) + 1; const line = v.slice(ls, s);
+    const m = line.match(/^(\s*)(- \[[ x]\] |[-*+] |(\d+)\. |> )/);
+    if (m && s === ed.selectionEnd) {
+      e.preventDefault();
+      if (line.trim() === m[2].trim()) { replaceRange(ls, s, '', ls); return; }
+      let p = m[2]; if (m[3]) p = (+m[3] + 1) + '. '; if (p.startsWith('- [')) p = '- [ ] ';
+      replaceRange(s, s, '\n' + m[1] + p); return;
+    }
+  }
+  if (S.smartQuotes && !mod && (e.key === '"' || e.key === "'")) {
+    e.preventDefault(); const s = ed.selectionStart; const prev = ed.value[s - 1];
+    const open = !prev || /[\s(\[{—–-]/.test(prev);
+    replaceRange(s, ed.selectionEnd, e.key === '"' ? (open ? '“' : '”') : (open ? '‘' : '’')); return;
+  }
+  if (S.smartQuotes && e.key === '-' && ed.value[ed.selectionStart - 1] === '-' && !mod) {
+    e.preventDefault(); const s = ed.selectionStart; replaceRange(s - 1, s, '—'); return;
+  }
+});
+$('#titleInput').addEventListener('input', e => {
+  const d = curDoc(); if (!d) return; const old = d.title; d.title = e.target.value; markDirty(); FolderSync.renamed(d, old);
+});
+$('#titleInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ed.focus(); } });
+$('#formatSel').addEventListener('change', e => {
+  const d = curDoc(); if (!d) return; FolderSync.renamed(d, d.title, d.format); d.format = e.target.value; markDirty(); buildFmtBar(); renderList(); if (app.classList.contains('previewing')) renderPreview();
+});
+
+/* ------------------------------ estatísticas ----------------------------- */
+let statsTimer = 0;
+function updateStats() {
+  clearTimeout(statsTimer);
+  statsTimer = setTimeout(() => {
+    const v = ed.value, d = curDoc();
+    const w = countWords(v);
+    $('#stWords').textContent = w.toLocaleString('pt-BR');
+    $('#stChars').textContent = v.length.toLocaleString('pt-BR');
+    $('#stParas').textContent = v.split(/\n\s*\n/).filter(p => p.trim()).length.toLocaleString('pt-BR');
+    $('#stRead').textContent = Math.max(w ? 1 : 0, Math.round(w / 220));
+    const live = (daily[todayKey()] || 0) + Math.max(0, w - lastSavedWords);
+    $('#stToday').textContent = live.toLocaleString('pt-BR') + (S.dailyGoal ? ' / ' + S.dailyGoal.toLocaleString('pt-BR') : '');
+    if (d?.goal) {
+      const p = Math.min(100, w / d.goal * 100);
+      $('#goalTxt').textContent = `${Math.round(p)}% de ${d.goal.toLocaleString('pt-BR')}`; $('#goalBar').style.width = p + '%';
+      if (p >= 100 && !d.goalHit) { d.goalHit = true; toast('🎉 Meta atingida! Parabéns!'); }
+    } else { $('#goalTxt').textContent = 'Definir meta'; $('#goalBar').style.width = '0'; }
+  }, isBig() ? 400 : 16);
+}
+$('#goalBox').onclick = () => {
+  const d = curDoc(); if (!d) return;
+  const v = prompt('Meta de palavras para este texto (0 para remover):', d.goal || 1000);
+  if (v === null) return; d.goal = Math.max(0, parseInt(v) || 0); d.goalHit = false; markDirty(); updateStats();
+};
+
+/* ------------------------------- Markdown -------------------------------- */
+function safeUrl(u) { u = u.trim(); return /^(https?:|mailto:|data:image\/|#|\/|\.)/i.test(u) || !/^[a-z]+:/i.test(u) ? u : '#'; }
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  s = esc(s);
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, a, u) => `<img alt="${a}" src="${safeUrl(u)}">`);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${safeUrl(u)}" target="_blank" rel="noopener">${t}</a>`);
+  s = s.replace(/(\*\*\*|___)(?=\S)([\s\S]*?\S)\1/g, '<strong><em>$2</em></strong>');
+  s = s.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '<strong>$2</strong>');
+  s = s.replace(/(^|[^\w*])\*(?=\S)([\s\S]*?\S)\*(?!\*)/g, '$1<em>$2</em>');
+  s = s.replace(/(^|[^\w_])_(?=\S)([\s\S]*?\S)_(?![\w_])/g, '$1<em>$2</em>');
+  s = s.replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>');
+  s = s.replace(/==(?=\S)([\s\S]*?\S)==/g, '<mark>$1</mark>');
+  s = s.replace(/ {2,}\n|\\\n/g, '<br>');
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[i])}</code>`);
+  return s;
+}
+function markdown(src) {
+  const lines = src.replace(/\r\n?/g, '\n').split('\n');
+  let out = '', i = 0;
+  const isBlockStart = l => /^(#{1,6}\s|>|```|\s*([-*+]|\d+\.)\s|\s*(\*\s*){3,}$|\s*(-\s*){3,}$|\s*(_\s*){3,}$|\|)/.test(l);
+  while (i < lines.length) {
+    let l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = l.match(/^```(.*)$/))) {
+      const buf = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++; out += `<pre><code>${esc(buf.join('\n'))}</code></pre>`; continue;
+    }
+    if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*$/))) { out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; i++; continue; }
+    if (/^\s*((\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$/.test(l)) { out += '<hr>'; i++; continue; }
+    if (/^>/.test(l)) {
+      const buf = []; while (i < lines.length && lines[i].trim() && /^>/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ''));
+      out += `<blockquote>${markdown(buf.join('\n'))}</blockquote>`; continue;
+    }
+    if (/^\|/.test(l) && i + 1 < lines.length && /^\|?\s*:?-+/.test(lines[i + 1])) {
+      const row = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const head = row(l); i += 2; let t = '<table><thead><tr>' + head.map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>';
+      while (i < lines.length && /^\|/.test(lines[i])) t += '<tr>' + row(lines[i++]).map(c => `<td>${inline(c)}</td>`).join('') + '</tr>';
+      out += t + '</tbody></table>'; continue;
+    }
+    if ((m = l.match(/^(\s*)([-*+]|\d+\.)\s+/))) {
+      const ordered = /\d/.test(m[2]); const items = [];
+      while (i < lines.length) {
+        const lm = lines[i].match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+        if (lm && lm[1].length <= m[1].length) { items.push([lm[3]]); i++; }
+        else if (lines[i].trim() && /^\s+/.test(lines[i]) && items.length) { items[items.length - 1].push(lines[i].replace(/^\s{2,4}/, '')); i++; }
+        else if (!lines[i].trim() && i + 1 < lines.length && /^\s*([-*+]|\d+\.)\s/.test(lines[i + 1]) && items.length) { i++; }
+        else break;
+      }
+      out += (ordered ? '<ol>' : '<ul>') + items.map(it => {
+        let first = it[0]; const rest = it.slice(1).join('\n'); let cls = '';
+        const tm = first.match(/^\[([ xX])\]\s+(.*)$/);
+        if (tm) { cls = ' class="task"'; first = `<input type="checkbox" disabled ${tm[1] !== ' ' ? 'checked' : ''}> ` + inline(tm[2]); } else first = inline(first);
+        return `<li${cls}>${first}${rest ? markdown(rest) : ''}</li>`;
+      }).join('') + (ordered ? '</ol>' : '</ul>');
+      continue;
+    }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !(buf.length && isBlockStart(lines[i]))) buf.push(lines[i++]);
+    out += `<p>${inline(buf.join('\n')).replace(/\n/g, buf.length > 1 ? '<br>' : ' ')}</p>`;
+  }
+  return out;
+}
+
+/* ------------------------------- Fountain -------------------------------- */
+function parseFountain(src) {
+  src = src.replace(/\r\n?/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tokens = []; const title = {};
+  let lines = src.split('\n');
+  // página de título
+  if (/^[A-Za-z][A-Za-z ]*:/.test(lines[0] || '')) {
+    let key = null; let j = 0;
+    for (; j < lines.length; j++) {
+      const l = lines[j]; if (!l.trim()) break;
+      const m = l.match(/^([A-Za-z][A-Za-z ]*):\s*(.*)$/);
+      if (m) { key = m[1].toLowerCase(); title[key] = m[2] ? [m[2]] : []; }
+      else if (key) title[key].push(l.trim());
+    }
+    lines = lines.slice(j);
+  }
+  const isUpperChar = l => { const t = l.replace(/\s*\(.*\)\s*$/, '').replace(/\s*\^$/, ''); return t.trim() && t === t.toUpperCase() && /\p{Lu}/u.test(t); };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], t = l.trim();
+    const prevBlank = i === 0 || !lines[i - 1].trim();
+    const nextLine = lines[i + 1];
+    if (!t) continue;
+    if (/^={3,}$/.test(t)) { tokens.push({ type: 'pb' }); continue; }
+    if (/^#+/.test(t)) { tokens.push({ type: 'section', text: t.replace(/^#+\s*/, ''), depth: t.match(/^#+/)[0].length }); continue; }
+    if (/^=(?!=)/.test(t)) { tokens.push({ type: 'syn', text: t.slice(1).trim() }); continue; }
+    if (/^~/.test(t)) { tokens.push({ type: 'lyric', text: t.slice(1).trim() }); continue; }
+    if (/^>.*<$/.test(t)) { tokens.push({ type: 'center', text: t.slice(1, -1).trim() }); continue; }
+    if (prevBlank && (/^\.[^.]/.test(t) || /^(INT|EXT|EST|INT\.?\/EXT|I\/E)[\s.]/i.test(t)) && (!nextLine || !nextLine.trim())) {
+      const sm = t.replace(/^\./, '').match(/^(.*?)(?:\s*#(.+)#)?$/); tokens.push({ type: 'scene', text: sm[1], num: sm[2] }); continue;
+    }
+    if (prevBlank && (/^>/.test(t) || (/^[\p{Lu}\s.]+(TO|PARA|EM):$/u.test(t) || /^(FADE (IN|OUT)|CORTA|FUSÃO|CORTE)/.test(t) && t === t.toUpperCase())) && (!nextLine || !nextLine.trim())) {
+      tokens.push({ type: 'trans', text: t.replace(/^>\s*/, '') }); continue;
+    }
+    if (prevBlank && nextLine && nextLine.trim() && (/^@/.test(t) || isUpperChar(t)) && !/^!/.test(t)) {
+      const dual = /\^$/.test(t);
+      const block = { type: 'dialogue', name: t.replace(/^@/, '').replace(/\s*\^$/, ''), parts: [], dual };
+      i++;
+      while (i < lines.length && lines[i].trim()) {
+        const x = lines[i].trim();
+        if (/^\(.*\)$/.test(x)) block.parts.push({ type: 'paren', text: x }); else block.parts.push({ type: 'dial', text: lines[i].trim() === '' ? '' : x });
+        i++;
+      }
+      tokens.push(block); continue;
+    }
+    const buf = [l.replace(/^!/, '')];
+    while (i + 1 < lines.length && lines[i + 1].trim()) buf.push(lines[++i]);
+    tokens.push({ type: 'action', text: buf.join('\n') });
+  }
+  return { title, tokens };
+}
+function fInline(s) {
+  s = esc(s);
+  s = s.replace(/\[\[([\s\S]*?)\]\]/g, '<span class="note">$1</span>');
+  s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/_(.+?)_/g, '<u>$1</u>');
+  return s;
+}
+function fountainHTML(src, forPrint) {
+  const { title, tokens } = parseFountain(src);
+  let out = '';
+  if (Object.keys(title).length) {
+    const g = k => (title[k] || []).map(fInline).join('<br>');
+    out += `<div class="tp">${title.title ? `<div class="title">${g('title')}</div>` : ''}${title.credit ? `<div>${g('credit')}</div>` : ''}${title.author || title.authors ? `<div>${g('author') || g('authors')}</div>` : ''}${title.source ? `<div>${g('source')}</div>` : ''}${title['draft date'] ? `<div style="margin-top:2em">${g('draft date')}</div>` : ''}${title.contact ? `<div style="margin-top:2em">${g('contact')}</div>` : ''}</div>`;
+    if (forPrint) out += '<div class="pb"></div>';
+  }
+  const dlg = t => `<div class="char">${esc(t.name)}</div>` + t.parts.map(p => `<div class="${p.type}">${fInline(p.text)}</div>`).join('');
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    switch (t.type) {
+      case 'scene': out += `<div class="scene">${fInline(t.text)}</div>`; break;
+      case 'action': out += `<div class="action">${fInline(t.text)}</div>`; break;
+      case 'trans': out += `<div class="trans">${fInline(t.text)}</div>`; break;
+      case 'center': out += `<div class="center">${fInline(t.text)}</div>`; break;
+      case 'section': if (!forPrint) out += `<div class="section">${'#'.repeat(t.depth)} ${esc(t.text)}</div>`; break;
+      case 'syn': if (!forPrint) out += `<div class="syn">${esc(t.text)}</div>`; break;
+      case 'lyric': out += `<div class="lyric">${fInline(t.text)}</div>`; break;
+      case 'pb': out += '<div class="pb"></div>'; break;
+      case 'dialogue':
+        if (tokens[i + 1]?.type === 'dialogue' && tokens[i + 1].dual) { out += `<div class="dual"><div>${dlg(t)}</div><div>${dlg(tokens[i + 1])}</div></div>`; i++; }
+        else out += dlg(t);
+    }
+  }
+  if (forPrint) out = out.replace(/<span class="note">[\s\S]*?<\/span>/g, '');
+  return out;
+}
+function renderDoc(d, forPrint) {
+  if (d.format === 'fountain') return `<div class="screen">${fountainHTML(d.content, forPrint)}</div>`;
+  if (d.format === 'txt') return `<div class="md${S.indent ? ' indent' : ''}">${d.content.split(/\n\s*\n/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+  return `<div class="md${S.indent ? ' indent' : ''}">${markdown(d.content)}</div>`;
+}
+function renderPreview() { const d = curDoc(); preview.innerHTML = d ? (d.title && d.format !== 'fountain' ? `<h1 style="font-size:2em;margin:0 0 1em;line-height:1.2">${esc(d.title)}</h1>` : '') + renderDoc(d) : ''; }
+function togglePreview() {
+  const on = !app.classList.contains('previewing');
+  app.classList.toggle('previewing', on); $('#previewBtn').classList.toggle('on', on);
+  $('#previewBtn').innerHTML = ''; $('#previewBtn').append(ico(on ? 'pen' : 'eye')); $('#previewBtn').dataset.tip = on ? 'Voltar a editar (Ctrl+E)' : 'Pré-visualizar (Ctrl+E)';
+  if (on) { renderPreview(); previewBox.scrollTop = 0; } else { autoGrow(); ed.focus({ preventScroll: true }); scrollToCaret(true); }
+}
+
+/* -------------------------- buscar e substituir -------------------------- */
+let findOpen = false;
+function findRegex() {
+  const q = $('#findIn').value; if (!q) return null;
+  let p = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if ($('#findWord').checked) p = `(?<![\\p{L}\\p{N}])${p}(?![\\p{L}\\p{N}])`;
+  return new RegExp(p, 'gu' + ($('#findCase').checked ? '' : 'i'));
+}
+function countMatches() {
+  const re = findRegex(); if (!re) { $('#findCnt').textContent = ''; return []; }
+  const ms = [...ed.value.matchAll(re)];
+  const cur = ms.findIndex(m => m.index === ed.selectionStart && m[0].length === ed.selectionEnd - ed.selectionStart);
+  $('#findCnt').textContent = ms.length ? (cur >= 0 ? `${cur + 1} de ${ms.length}` : `${ms.length} encontrados`) : 'Nada';
+  return ms;
+}
+function findGo(dir = 1) {
+  const ms = countMatches(); if (!ms.length) return;
+  let m;
+  if (dir > 0) m = ms.find(x => x.index >= ed.selectionEnd) || ms[0];
+  else m = [...ms].reverse().find(x => x.index < ed.selectionStart) || ms[ms.length - 1];
+  if (app.classList.contains('previewing')) togglePreview();
+  ed.focus({ preventScroll: true }); ed.setSelectionRange(m.index, m.index + m[0].length);
+  scrollToCaret(true); countMatches(); $('#findIn').focus();
+}
+function openFind() {
+  findOpen = true; $('#findBar').classList.add('open');
+  const sel = ed.value.slice(ed.selectionStart, ed.selectionEnd);
+  if (sel && !sel.includes('\n')) $('#findIn').value = sel;
+  $('#findIn').focus(); $('#findIn').select(); countMatches();
+}
+function closeFind() { findOpen = false; $('#findBar').classList.remove('open'); ed.focus(); }
+$('#findBtn').onclick = () => findOpen ? closeFind() : openFind();
+$('#findClose').onclick = closeFind;
+$('#findIn').addEventListener('input', countMatches);
+$('#findCase').onchange = $('#findWord').onchange = countMatches;
+$('#findIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findGo(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') closeFind(); });
+$('#replIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#replOne').click(); } if (e.key === 'Escape') closeFind(); });
+$('#findNext').onclick = () => findGo(1); $('#findPrev').onclick = () => findGo(-1);
+$('#replOne').onclick = () => {
+  const re = findRegex(); if (!re) return;
+  const s = ed.selectionStart, e = ed.selectionEnd, sel = ed.value.slice(s, e);
+  re.lastIndex = 0; const m = re.exec(sel);
+  if (m && m.index === 0 && m[0].length === sel.length) replaceRange(s, e, $('#replIn').value, s + $('#replIn').value.length);
+  findGo(1);
+};
+$('#replAll').onclick = () => {
+  const re = findRegex(); if (!re) return; const n = countMatches().length; if (!n) return;
+  replaceRange(0, ed.value.length, ed.value.replace(re, () => $('#replIn').value), 0);
+  toast(`${n} substituição(ões)`); countMatches();
+};
+
+/* --------------------------------- janelas -------------------------------- */
+function modal(title, body, opts = {}) {
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); opts.onClose?.(); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const foot = opts.buttons ? el('div', { class: 'foot' }, ...opts.buttons.map(b => el('button', { class: 'btn ' + (b.cls || ''), onclick: () => { if (b.fn?.() !== false) close(); } }, b.text))) : null;
+  const m = el('div', { class: 'modal' + (opts.wide ? ' wide' : '') },
+    el('h2', {}, title, el('button', { class: 'ib x', onclick: () => close() }, ico('x'))),
+    el('div', { class: 'body' }, body), foot);
+  const ov = el('div', { class: 'overlay', onmousedown: e => { if (e.target === ov) close(); } }, m);
+  document.body.append(ov); document.addEventListener('keydown', onKey, true);
+  return { close, el: m };
+}
+
+/* ----------------------------- configurações ----------------------------- */
+function settingsDialog() {
+  const row = (label, sub, ctl) => el('div', { class: 'row' }, el('label', {}, label, sub ? el('small', {}, sub) : null), ctl);
+  const sel = (key, opts, cb) => { const s = el('select', { onchange: e => { S[key] = isNaN(+e.target.value) || e.target.value === '' ? e.target.value : +e.target.value; saveSettings(); cb?.(); } }); for (const [v, n] of opts) s.append(el('option', { value: v }, n)); s.value = S[key]; return s; };
+  const chk = (key, cb) => { const c = el('input', { type: 'checkbox', onchange: e => { S[key] = e.target.checked; saveSettings(); cb?.(); } }); c.checked = S[key]; return c; };
+  const range = (key, min, max, step, fmt) => { const out = el('span', { style: 'min-width:48px;text-align:right;color:var(--muted)' }, fmt(S[key])); const r = el('input', { type: 'range', min, max, step, oninput: e => { S[key] = +e.target.value; out.textContent = fmt(S[key]); saveSettings(); } }); r.value = S[key]; return el('span', { style: 'display:flex;gap:8px;align-items:center' }, r, out); };
+  const sw = el('div', { class: 'swatches' });
+  const themeName = el('small', {}, THEME_NAMES[S.theme]);
+  for (const [k, c] of Object.entries(THEMES)) sw.append(el('div', { class: 'sw' + (S.theme === k ? ' on' : ''), title: THEME_NAMES[k], style: `background:${THEME_SWATCH[k] || c}`, onclick: e => { S.theme = k; saveSettings(); themeName.textContent = THEME_NAMES[k]; sw.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); e.target.classList.add('on'); } }));
+  const body = el('div', {},
+    el('div', { class: 'row' }, el('label', {}, 'Tema', themeName), sw),
+    row('Fonte do editor', null, sel('font', Object.entries(FONTS).map(([k, v]) => [k, v.n]))),
+    row('Tamanho da letra', null, range('fs', 13, 30, 1, v => v + 'px')),
+    row('Espaçamento entre linhas', null, range('lh', 1.2, 2.4, 0.05, v => v.toFixed(2))),
+    row('Largura do texto', null, range('width', 480, 1200, 20, v => v + 'px')),
+    row('Recuo de parágrafo na visualização', 'Estilo livro: primeira linha recuada, sem espaço entre parágrafos', chk('indent')),
+    row('Modo máquina de escrever', 'Mantém a linha atual sempre no meio da tela', chk('typewriter', () => scrollToCaret(true))),
+    row('Corretor ortográfico', 'Usa o corretor do navegador', chk('spell')),
+    row('Pontuação inteligente', 'Troca "aspas" por “aspas” e -- por —', chk('smartQuotes')),
+    row('Versão automática a cada', 'Guarda uma cópia no histórico enquanto você escreve', sel('autoSnapMin', [[0, 'Nunca'], [5, '5 minutos'], [10, '10 minutos'], [20, '20 minutos'], [30, '30 minutos'], [60, '1 hora']])),
+    row('Meta diária de palavras', '0 = sem meta', (() => { const i = el('input', { type: 'number', min: 0, step: 50, onchange: e => { S.dailyGoal = Math.max(0, +e.target.value || 0); saveSettings(); updateStats(); } }); i.value = S.dailyGoal; return i; })()),
+    el('div', { class: 'note-box' }, 'Atalhos: Ctrl+B negrito · Ctrl+I itálico · Ctrl+K link · Ctrl+E visualizar · Ctrl+F buscar · Ctrl+D dicionário · Ctrl+S salvar versão · Ctrl+Shift+F modo foco · Alt+N novo texto · Esc sair do foco')
+  );
+  modal('Configurações', body);
+}
+
+/* ------------------------------- histórico ------------------------------- */
+function diffWords(a, b) {
+  const A = a.split(/(\s+)/), B = b.split(/(\s+)/);
+  if (A.length * B.length > 4e6) return null;
+  const n = A.length, m = B.length; const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  let i = 0, j = 0, out = '';
+  while (i < n && j < m) { if (A[i] === B[j]) { out += esc(A[i]); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) out += `<del>${esc(A[i++])}</del>`; else out += `<ins>${esc(B[j++])}</ins>`; }
+  while (i < n) out += `<del>${esc(A[i++])}</del>`; while (j < m) out += `<ins>${esc(B[j++])}</ins>`;
+  return out;
+}
+async function historyDialog() {
+  const d = curDoc(); if (!d) return; await flush();
+  let vs = (await DB.byIndex('versions', 'docId', d.id)).sort((a, b) => b.t - a.t);
+  const list = el('div', { class: 'hist-list' }), view = el('div', { class: 'hist-view' });
+  let selV = null, mode = 'text';
+  const tabs = el('div', { class: 'tabs' });
+  const tb = (k, n) => el('button', { class: mode === k ? 'on' : '', onclick: () => { mode = k; drawTabs(); show(); } }, n);
+  const drawTabs = () => { tabs.innerHTML = ''; tabs.append(tb('text', 'Texto'), tb('diff', 'Diferenças com o atual')); };
+  const show = () => {
+    if (!selV) { view.innerHTML = '<div class="empty">Nenhuma versão salva ainda.<br>Use “Salvar versão agora” ou Ctrl+S.</div>'; return; }
+    if (mode === 'diff') { const h = diffWords(selV.content, d.content); view.innerHTML = h ?? '<div class="empty">Texto grande demais para comparar.</div>'; }
+    else view.textContent = selV.content;
+  };
+  const draw = () => {
+    list.innerHTML = '';
+    for (const v of vs) list.append(el('div', { class: 'hist-item' + (v === selV ? ' on' : ''), onclick: () => { selV = v; draw(); show(); } },
+      v.label ? el('b', {}, '★ ' + v.label) : null, el('div', {}, new Date(v.t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })), el('small', {}, v.words + ' palavras')));
+  };
+  selV = vs[0] || null; drawTabs(); draw(); show();
+  const m = modal('Histórico de versões — ' + (d.title || 'Sem título'), el('div', {}, tabs, el('div', { class: 'hist' }, list, view)), {
+    wide: true, buttons: [
+      { text: 'Salvar versão agora', fn: () => { const label = prompt('Nome desta versão (opcional):', '') ; if (label === null) return false; snapshot(d, label || 'Manual').then(async () => { vs = (await DB.byIndex('versions', 'docId', d.id)).sort((a, b) => b.t - a.t); selV = vs[0]; draw(); show(); toast('Versão salva'); }); return false; } },
+      { text: 'Copiar texto', fn: () => { if (selV) navigator.clipboard.writeText(selV.content).then(() => toast('Copiado')); return false; } },
+      { text: 'Restaurar esta versão', cls: 'pri', fn: () => {
+        if (!selV) return false;
+        if (!confirm('Restaurar esta versão? O texto atual será guardado no histórico antes.')) return false;
+        snapshot(d, 'Antes de restaurar').then(() => { replaceRange(0, ed.value.length, selV.content, 0); toast('Versão restaurada'); });
+      } },
+    ]
+  });
+}
+
+/* ------------------------------- dicionário ------------------------------ */
+// Fontes (todas consultadas de dentro do app):
+//  • Wikcionário (pt.wiktionary.org): significado, sinônimos, antônimos, conjugação, tradução, etimologia
+//  • Thesaurus pt_BR do LibreOffice (arquivos em dados/sin/): sinônimos, funciona sem internet
+//  • Lista de palavras por frequência (dados/palavras.txt): rimas, calculadas aqui mesmo
+//  • Wiktionary em inglês: significados em inglês  • Wikipédia: resumo do assunto
+function wordAtCaret() {
+  const a = ed.selectionStart, b = ed.selectionEnd, v = ed.value;
+  const sel = v.slice(a, b);
+  if (sel.trim()) { const lead = sel.length - sel.trimStart().length; const t = sel.trim(); return { text: t, start: a + lead, end: a + lead + t.length }; }
+  let s = a, e = a;
+  while (s > 0 && /[\p{L}\-]/u.test(v[s - 1])) s--; while (e < v.length && /[\p{L}\-]/u.test(v[e])) e++;
+  return { text: v.slice(s, e), start: s, end: e };
+}
+const deaccent = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const Dict = {
+  cache: new Map(), syn: new Map(), split: null, words: null, keys: null,
+  // --------- Wikcionário (português) ---------
+  async wikt(word) {
+    const url = t => `https://pt.wiktionary.org/w/api.php?action=parse&page=${encodeURIComponent(t)}&prop=text&format=json&formatversion=2&redirects=1&origin=*`;
+    let j = null;
+    for (const t of [...new Set([word.toLowerCase(), word])]) { const r = await fetch(url(t)); j = await r.json(); if (j.parse) break; }
+    if (!j?.parse) return null;
+    const root = new DOMParser().parseFromString(j.parse.text, 'text/html').querySelector('.mw-parser-output') || document.createElement('div');
+    // pega só a parte "Português" da página
+    const parts = []; let inPt = false, h2 = '', h3 = '';
+    for (const n of root.children) {
+      const h = n.matches('.mw-heading') ? n.querySelector('h1,h2,h3,h4,h5,h6') : /^H[1-6]$/.test(n.tagName) ? n : null;
+      if (h) {
+        const hc = h.cloneNode(true); hc.querySelectorAll('style,script,.mw-editsection').forEach(x => x.remove());
+        const lvl = +h.tagName[1], txt = hc.textContent.replace(/\[editar\]/g, '').trim();
+        if (lvl === 1) { inPt = /^Português/.test(txt); continue; }
+        if (!inPt) continue;
+        if (lvl === 2) { h2 = txt; h3 = ''; } else h3 = txt;
+        continue;
+      }
+      if (inPt) parts.push({ h2, h3, n });
+    }
+    if (!parts.length) return { title: j.parse.title, empty: true };
+    const out = { title: j.parse.title, pos: [], syn: [], ant: [], en: [], etym: '', conj: null, conjNote: '', lemma: '' };
+    const txt = n => { const c = n.cloneNode(true); c.querySelectorAll('sup,style,.mw-editsection').forEach(x => x.remove()); c.querySelectorAll('br').forEach(b => b.replaceWith(' / ')); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    const META = /^(Etimologia|Pronúncia|Ver também|No Wikcionário|Anagramas|Referências|Fontes|Ligações externas|Notas|Descendentes|Expressões|Locuções|Provérbios|Cognatos|Palavras derivadas|Termos derivados|Hiperônimos|Hipônimos|Parônimos|Homófonos|Divisão silábica|Galeria)/i;
+    const anchors = n => [...n.querySelectorAll('a')].map(a => a.textContent.trim()).filter(t => t && t.length < 40 && !/^(editar|\d+)$/i.test(t));
+    let curPos = null;
+    for (const { h2, h3, n } of parts) {
+      const name = h3 || h2;
+      if (/^Sinônimo/i.test(name)) { out.syn.push(...anchors(n)); continue; }
+      if (/^Antônimo/i.test(name)) { out.ant.push(...anchors(n)); continue; }
+      if (/^Tradu/i.test(name)) {
+        for (const li of n.querySelectorAll('li')) { const t = txt(li); const m = t.match(/^Inglês\s*:\s*(.+)$/); if (m) out.en.push(m[1].replace(/\((en)\)/g, '').replace(/\s*,\s*/g, ', ').trim()); }
+        continue;
+      }
+      if (/^Conjuga/i.test(name)) {
+        for (const t of n.querySelectorAll ? n.querySelectorAll('table') : []) if (!out.conj || t.rows.length > out.conj.rows.length) out.conj = t;
+        if (n.tagName === 'TABLE' && (!out.conj || n.rows.length > out.conj.rows.length)) out.conj = n;
+        const note = [...(n.querySelectorAll ? n.querySelectorAll('div') : [])].map(d => d.textContent.trim()).find(t => /conjugação/i.test(t) && t.length < 90);
+        if (note && !out.conjNote) out.conjNote = note.replace(/\s+/g, ' ');
+        continue;
+      }
+      if (/^Etimologia/i.test(name)) { if (!out.etym) out.etym = txt(n).slice(0, 600); continue; }
+      if (META.test(name)) continue;
+      // classe gramatical (Substantivo, Verbo, Adjetivo…)
+      const posName = h2 || 'Definição';
+      if (n.tagName === 'P') { curPos = { name: posName, gram: txt(n), defs: [] }; out.pos.push(curPos); continue; }
+      if (n.tagName === 'OL') {
+        if (!curPos || curPos.name !== posName) { curPos = { name: posName, gram: '', defs: [] }; out.pos.push(curPos); }
+        for (const li of n.children) {
+          if (li.tagName !== 'LI') continue;
+          const c = li.cloneNode(true); const exEl = c.querySelector('ul,dl'); const ex = exEl ? txt(exEl.querySelector('li,dd') || exEl) : '';
+          c.querySelectorAll('ul,ol,dl').forEach(x => x.remove());
+          const d = txt(c); if (!d) continue;
+          curPos.defs.push({ d, ex });
+          if (!out.lemma && /(pessoa|particípio|gerúndio|flexão|forma)\b/i.test(d) && /verbo|de\s/i.test(d)) { const as = anchors(c); if (as.length) out.lemma = as[as.length - 1]; }
+        }
+      }
+    }
+    out.pos = out.pos.filter(p => p.defs.length);
+    out.syn = [...new Set(out.syn)]; out.ant = [...new Set(out.ant)];
+    return out;
+  },
+  async suggest(word) {
+    try { const r = await fetch(`https://pt.wiktionary.org/w/api.php?action=opensearch&search=${encodeURIComponent(word)}&limit=8&namespace=0&format=json&origin=*`); const j = await r.json(); return (j[1] || []).filter(x => x.toLowerCase() !== word.toLowerCase()); } catch { return []; }
+  },
+  // --------- Wiktionary (inglês): significados em inglês ---------
+  async english(word) {
+    for (const t of [...new Set([word.toLowerCase(), word])]) {
+      const r = await fetch(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(t)}`);
+      if (!r.ok) continue; const j = await r.json(); const pt = j.pt; if (!pt?.length) continue;
+      return pt.map(g => ({ pos: g.partOfSpeech, defs: g.definitions.map(d => { const doc = new DOMParser().parseFromString(d.definition || '', 'text/html'); doc.querySelectorAll('ol,ul,sup').forEach(x => x.remove()); return doc.body.textContent.replace(/\s+/g, ' ').trim(); }).filter(Boolean) })).filter(g => g.defs.length);
+    }
+    return null;
+  },
+  // --------- Wikipédia ---------
+  async wiki(word) {
+    const cap = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    for (const t of [...new Set([cap, word])]) {
+      const r = await fetch(`https://pt.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t)}`);
+      if (r.ok) { const j = await r.json(); if (j.extract) return j; }
+    }
+    return null;
+  },
+  // --------- Sinônimos (thesaurus local) ---------
+  async thesaurus(word) {
+    try {
+      if (!this.split) this.split = await (await fetch('dados/sin/_divididos.json')).json();
+      const n = deaccent(word.toLowerCase()).replace(/[^a-z]/g, '');
+      let key = n.slice(0, 3).padEnd(3, '_'); if (this.split.includes(key)) key = n.slice(0, 4).padEnd(4, '_');
+      if (!this.syn.has(key)) { const r = await fetch(`dados/sin/${key}.json`); this.syn.set(key, r.ok ? await r.json() : {}); }
+      const sh = this.syn.get(key);
+      return sh[word] || sh[word.toLowerCase()] || null;
+    } catch { return null; }
+  },
+  // --------- Rimas (calculadas aqui) ---------
+  rhymeKey(w) {
+    w = w.toLowerCase().replace(/q[uü](?=[eiéêí])/g, 'q').replace(/g[uü](?=[eiéêí])/g, 'g').replace(/ü/g, 'u');
+    const V = 'aeiouáéíóúâêôãõà';
+    const cl = []; for (let i = 0; i < w.length;) { if (V.includes(w[i])) { let j = i; while (j < w.length && V.includes(w[j])) j++; cl.push([i, j]); i = j; } else i++; }
+    if (!cl.length) return null;
+    let idx = -1;
+    for (let k = cl.length - 1; k >= 0; k--) if (/[áéíóúâêô]/.test(w.slice(cl[k][0], cl[k][1]))) { idx = k; break; }
+    if (idx < 0) for (let k = cl.length - 1; k >= 0; k--) if (/[ãõ]/.test(w.slice(cl[k][0], cl[k][1]))) { idx = k; break; }
+    if (idx < 0) idx = /(a|e|o|as|es|os|am|em|ens)$/.test(w) && cl.length > 1 ? cl.length - 2 : cl.length - 1;
+    let [s, e] = cl[idx];
+    // em ditongos como "ia"/"ua" átonos no começo, a rima começa na vogal forte
+    let key = w.slice(s);
+    key = key.replace(/[áàâ]/g, 'a').replace(/[éê]/g, 'e').replace(/í/g, 'i').replace(/[óô]/g, 'o').replace(/ú/g, 'u');
+    return { key, syl: cl.length };
+  },
+  async rhymes(word) {
+    if (!this.words) {
+      const r = await fetch('dados/palavras.txt'); if (!r.ok) return null;
+      this.words = (await r.text()).split('\n'); this.keys = new Map();
+      this.words.forEach((w, i) => { const k = this.rhymeKey(w); if (k) { if (!this.keys.has(k.key)) this.keys.set(k.key, []); this.keys.get(k.key).push([w, k.syl]); } });
+    }
+    const k = this.rhymeKey(word); if (!k) return { key: '', groups: [] };
+    const lw = word.toLowerCase();
+    const list = (this.keys.get(k.key) || []).filter(([w]) => w !== lw);
+    // "quase rimas": mesma terminação curta, mas não perfeitas
+    const tail = deaccent(k.key).slice(-2); const near = [];
+    if (list.length < 40) for (const [kk, ws] of this.keys) if (kk !== k.key && deaccent(kk).endsWith(tail) && deaccent(kk).length >= 2) for (const x of ws) { if (x[0] !== lw) near.push(x); if (near.length > 400) break; }
+    const bySyl = {}; for (const [w, s] of list.slice(0, 400)) (bySyl[s] ||= []).push(w);
+    return { key: k.key, total: list.length, bySyl, near: near.slice(0, 80).map(x => x[0]) };
+  },
+  lookup(word) {
+    if (this.cache.has(word)) return this.cache.get(word);
+    const safe = p => p.catch(e => { console.warn(e); return { error: true }; });
+    const d = { word, wikt: safe(this.wikt(word)), en: safe(this.english(word)), wiki: safe(this.wiki(word)), the: safe(this.thesaurus(word)), rh: safe(this.rhymes(word)) };
+    this.cache.set(word, d); return d;
+  },
+};
+
+function dictDialog(startWord) {
+  const origin = startWord ? null : (curDoc() && !ed.disabled ? wordAtCaret() : null);
+  const inp = el('input', { type: 'text', placeholder: 'Digite uma palavra', autocapitalize: 'off', style: 'flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)' });
+  inp.value = startWord || origin?.text || '';
+  const backBtn = el('button', { class: 'btn', title: 'Voltar', style: 'display:none', onclick: () => { hist.pop(); const w = hist.pop(); if (w) go(w); } }, '←');
+  const tabsEl = el('div', { class: 'dict-tabs' }), pane = el('div', { class: 'dict-pane' });
+  const TABS = [['sig', 'Significado'], ['sin', 'Sinônimos'], ['ant', 'Antônimos'], ['rim', 'Rimas'], ['conj', 'Conjugação'], ['en', 'Inglês'], ['wp', 'Wikipédia']];
+  let tab = 'sig', data = null, hist = [], reqId = 0;
+  const offline = () => el('div', { class: 'empty' }, navigator.onLine ? 'Não foi possível consultar agora. Tente de novo.' : 'Sem internet. Esta parte precisa de conexão (sinônimos e rimas funcionam offline depois do primeiro uso).');
+  const loading = () => el('div', { class: 'empty' }, 'Buscando…');
+  const nothing = msg => el('div', { class: 'empty' }, msg);
+  // palavra clicável: trocar no texto / pesquisar / copiar
+  const chip = w => el('button', { class: 'chip', onclick: e => {
+    const items = [];
+    if (origin && origin.text) items.push({ icon: 'edit', text: `Trocar “${origin.text}” por “${w}”`, fn: () => {
+      let rep = w; if (/^\p{Lu}/u.test(origin.text)) rep = w.charAt(0).toUpperCase() + w.slice(1);
+      if (ed.value.slice(origin.start, origin.end) !== origin.text) { toast('O texto mudou; selecione a palavra de novo'); return; }
+      replaceRange(origin.start, origin.end, rep, origin.start + rep.length); origin.end = origin.start + rep.length; origin.text = rep; m.close(); toast('Trocado ✔');
+    } });
+    items.push({ icon: 'search', text: `Pesquisar “${w}”`, fn: () => go(w) }, { icon: 'copy', text: 'Copiar', fn: () => navigator.clipboard.writeText(w).then(() => toast('Copiado')) });
+    showMenu(e, items);
+  } }, w);
+  const chips = ws => el('div', { class: 'chips' }, ...ws.map(chip));
+  const linkWords = text => { const span = el('span'); span.textContent = text; return span; };
+  const external = (label, url) => el('a', { class: 'dict-ext', href: url, target: '_blank', rel: 'noopener' }, label + ' ↗');
+
+  async function render() {
+    tabsEl.innerHTML = '';
+    for (const [k, n] of TABS) tabsEl.append(el('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; render(); } }, n));
+    pane.innerHTML = ''; if (!data) return;
+    const my = reqId, w = data.word, enc = encodeURIComponent(w.toLowerCase());
+    pane.append(loading());
+    const put = (...nodes) => { if (my !== reqId) return; pane.innerHTML = ''; pane.append(...nodes.filter(Boolean)); };
+    if (tab === 'sig') {
+      const r = await data.wikt;
+      if (r?.error) return put(offline());
+      if (!r || r.empty) { const sug = await Dict.suggest(w); return put(nothing(`Não encontrei “${w}” no Wikcionário.`), sug.length ? el('div', {}, el('b', {}, 'Você quis dizer:'), chips(sug)) : null); }
+      const nodes = [el('div', { class: 'dict-word' }, r.title)];
+      if (!r.pos.length) nodes.push(nothing('Esta palavra existe no Wikcionário, mas ainda não tem definição em português.'));
+      let lastName = '';
+      for (const p of r.pos) {
+        if (p.name !== lastName) nodes.push(el('h3', {}, p.name)); lastName = p.name;
+        if (p.gram) nodes.push(el('div', { class: 'dict-gram' }, p.gram));
+        nodes.push(el('ol', {}, ...p.defs.slice(0, 12).map(x => el('li', {}, linkWords(x.d), x.ex ? el('div', { class: 'dict-ex' }, x.ex.slice(0, 220)) : null))));
+      }
+      if (r.lemma && r.lemma.toLowerCase() !== w.toLowerCase()) nodes.push(el('div', { style: 'margin-top:8px' }, 'Forma de: ', chip(r.lemma)));
+      if (r.etym) nodes.push(el('h3', {}, 'Origem'), el('div', { class: 'dict-gram' }, r.etym));
+      nodes.push(external('Abrir no Wikcionário', `https://pt.wiktionary.org/wiki/${encodeURIComponent(r.title)}`));
+      return put(...nodes);
+    }
+    if (tab === 'sin') {
+      const [r, t] = await Promise.all([data.wikt, data.the]);
+      const nodes = [];
+      if (r && !r.error && r.syn?.length) nodes.push(el('h3', {}, 'Wikcionário'), chips(r.syn));
+      if (t && !t.error && t.length) for (const [sense, ws] of t) nodes.push(el('h3', {}, 'No sentido de “' + sense + '”'), chips(ws));
+      if (!nodes.length) nodes.push(nothing(location.protocol === 'file:' ? 'A lista de sinônimos só funciona na versão publicada (pena-925f1.web.app).' : `Não encontrei sinônimos para “${w}”. Tente a palavra no singular/masculino ou o verbo no infinitivo.`));
+      if (origin) nodes.unshift(el('div', { class: 'note-box', style: 'margin:0 0 6px' }, 'Clique numa palavra para trocá-la no seu texto.'));
+      return put(...nodes);
+    }
+    if (tab === 'ant') {
+      const r = await data.wikt; if (r?.error) return put(offline());
+      return put(r?.ant?.length ? chips(r.ant) : nothing(`O Wikcionário não lista antônimos para “${w}”.`), external('Ver mais em antonimos.com.br', `https://www.antonimos.com.br/${deaccent(w.toLowerCase())}/`));
+    }
+    if (tab === 'rim') {
+      const r = await data.rh;
+      if (!r || r.error) return put(nothing(location.protocol === 'file:' ? 'As rimas só funcionam na versão publicada (pena-925f1.web.app).' : 'Não foi possível carregar a lista de palavras.'));
+      const nodes = [el('div', { class: 'dict-gram' }, `Terminação: “-${r.key}” · ${r.total} rima(s) perfeita(s)`)];
+      for (const s of Object.keys(r.bySyl).sort((a, b) => a - b)) nodes.push(el('h3', {}, s + (s == 1 ? ' sílaba' : ' sílabas')), chips(r.bySyl[s]));
+      if (r.near.length) nodes.push(el('h3', {}, 'Rimas parecidas'), chips(r.near));
+      if (!r.total && !r.near.length) nodes.push(nothing('Nenhuma rima encontrada.'));
+      return put(...nodes);
+    }
+    if (tab === 'conj') {
+      const r = await data.wikt; if (r?.error) return put(offline());
+      if (!r?.conj) {
+        if (r?.lemma) return put(nothing(`“${w}” é uma forma de outra palavra.`), el('div', { style: 'text-align:center' }, el('button', { class: 'btn pri', onclick: () => { tab = 'conj'; go(r.lemma); } }, `Ver conjugação de “${r.lemma}”`)));
+        return put(nothing(`Não há tabela de conjugação para “${w}”. Se for um verbo, digite-o no infinitivo (ex.: amar, fazer, partir).`));
+      }
+      const t = el('table', { class: 'conj' });
+      for (const tr of r.conj.rows) {
+        const row = el('tr');
+        for (const c of tr.cells) { const x = el(c.tagName === 'TH' ? 'th' : 'td'); if (c.colSpan > 1) x.colSpan = c.colSpan; if (c.rowSpan > 1) x.rowSpan = c.rowSpan; const cc = c.cloneNode(true); cc.querySelectorAll('sup').forEach(s => s.remove()); cc.querySelectorAll('br').forEach(b => b.replaceWith(' ')); x.textContent = cc.textContent.replace(/\s+/g, ' ').trim(); row.append(x); }
+        t.append(row);
+      }
+      return put(r.conjNote ? el('div', { class: 'dict-gram' }, r.conjNote) : null, el('div', { style: 'overflow-x:auto' }, t));
+    }
+    if (tab === 'en') {
+      const [r, e] = await Promise.all([data.wikt, data.en]);
+      const nodes = [];
+      if (r && !r.error && r.en?.length) nodes.push(el('h3', {}, 'Tradução'), el('div', { class: 'dict-big' }, [...new Set(r.en)].join('; ')));
+      if (e && !e.error && e.length) for (const g of e) nodes.push(el('h3', {}, g.pos), el('ol', {}, ...g.defs.slice(0, 8).map(d => el('li', {}, d))));
+      if (!nodes.length) nodes.push((r?.error && e?.error) ? offline() : nothing(`Não encontrei tradução para “${w}”.`));
+      nodes.push(external('Cambridge (inglês)', `https://dictionary.cambridge.org/dictionary/portuguese-english/${enc}`));
+      return put(...nodes);
+    }
+    if (tab === 'wp') {
+      const r = await data.wiki; if (r?.error) return put(offline());
+      if (!r) return put(nothing(`Não há artigo na Wikipédia para “${w}”.`));
+      return put(el('div', { class: 'dict-wp' },
+        r.thumbnail ? el('img', { src: r.thumbnail.source, alt: '' }) : null,
+        el('div', {}, el('div', { class: 'dict-word' }, r.title), r.description ? el('div', { class: 'dict-gram' }, r.description) : null, el('p', {}, r.extract))),
+        external('Ler o artigo completo', r.content_urls?.desktop?.page || `https://pt.wikipedia.org/wiki/${encodeURIComponent(r.title)}`));
+    }
+  }
+  function go(w) {
+    w = (w ?? inp.value).trim(); if (!w) return;
+    inp.value = w; reqId++;
+    if (hist[hist.length - 1] !== w) hist.push(w);
+    backBtn.style.display = hist.length > 1 ? '' : 'none';
+    data = Dict.lookup(w); render();
+  }
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  const m = modal('Dicionário', el('div', {},
+    el('div', { style: 'display:flex;gap:8px' }, backBtn, inp, el('button', { class: 'btn pri', onclick: () => go() }, 'Buscar')),
+    tabsEl, pane,
+    el('div', { class: 'dict-src' }, 'Fontes: Wikcionário, Thesaurus do LibreOffice, Wiktionary e Wikipédia.')), { wide: true });
+  setTimeout(() => { if (inp.value) go(); else { inp.focus(); render(); } }, 30);
+}
+
+/* ------------------------------- exportação ------------------------------ */
+function fileName(d, ext) { return ((d.title || 'Sem título').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'texto') + '.' + ext; }
+function download(name, data, type) {
+  const b = data instanceof Blob ? data : new Blob([data], { type });
+  const a = el('a', { href: URL.createObjectURL(b), download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function previewCSS() {
+  // reaproveita as regras de visualização para arquivos exportados
+  const css = [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => /^\.(md|screen)/.test(t)).join('\n');
+  return `body{font-family:${FONTS[S.font].v};font-size:17px;line-height:1.7;max-width:720px;margin:40px auto;padding:0 20px;color:#222;--muted:#777;--line:#ddd;--panel:#f4f1ec;--accent:#b5532c;--accent-soft:#b5532c22}\n${css}`;
+}
+function htmlDoc(d) {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(d.title || 'Sem título')}</title><style>${previewCSS()}</style></head><body>${d.format !== 'fountain' && d.title ? `<h1>${esc(d.title)}</h1>` : ''}${renderDoc(d, true)}</body></html>`;
+}
+function wordDoc(d) {
+  const body = renderDoc(d, true);
+  const css = d.format === 'fountain'
+    ? 'body{font-family:"Courier New";font-size:12pt}.scene{font-weight:bold;text-transform:uppercase;margin-top:18pt}.char{margin-left:2.2in;margin-top:12pt;text-transform:uppercase}.paren{margin-left:1.6in}.dial{margin-left:1in;margin-right:1.5in}.trans{text-align:right}.center,.tp{text-align:center}p,div{margin:0 0 12pt}'
+    : `body{font-family:${S.font === 'sans' ? 'Calibri' : 'Georgia'};font-size:12pt;line-height:1.5}blockquote{margin-left:24pt;font-style:italic}${S.indent ? 'p{text-indent:1.25cm;margin:0}' : ''}`;
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${css}</style></head><body>${d.format !== 'fountain' && d.title ? `<h1>${esc(d.title)}</h1>` : ''}${body}</body></html>`;
+}
+function rtfDoc(d) {
+  const rtfEsc = s => s.replace(/\\/g, '\\\\').replace(/{/g, '\\{').replace(/}/g, '\\}').replace(/[^\x00-\x7f]/g, c => { const n = c.charCodeAt(0); return `\\u${n > 32767 ? n - 65536 : n}?`; });
+  const rtfInline = s => rtfEsc(s).replace(/\*\*(.+?)\*\*/g, '{\\b $1}').replace(/\*(.+?)\*/g, '{\\i $1}').replace(/~~(.+?)~~/g, '{\\strike $1}');
+  let body = '';
+  if (d.title) body += `{\\pard\\qc\\sb240\\sa480\\fs40\\b ${rtfEsc(d.title)}\\par}\n`;
+  if (d.format === 'fountain') {
+    const { tokens } = parseFountain(d.content);
+    for (const t of tokens) {
+      if (t.type === 'scene') body += `{\\pard\\sb240\\sa120\\b ${rtfEsc(t.text.toUpperCase())}\\par}\n`;
+      else if (t.type === 'action') body += `{\\pard\\sa240 ${rtfInline(t.text).replace(/\n/g, '\\line ')}\\par}\n`;
+      else if (t.type === 'trans') body += `{\\pard\\qr\\sa240 ${rtfEsc(t.text.toUpperCase())}\\par}\n`;
+      else if (t.type === 'center') body += `{\\pard\\qc\\sa240 ${rtfInline(t.text)}\\par}\n`;
+      else if (t.type === 'pb') body += '\\page\n';
+      else if (t.type === 'dialogue') { body += `{\\pard\\li3168\\sb240 ${rtfEsc(t.name.toUpperCase())}\\par}\n`; for (const p of t.parts) body += p.type === 'paren' ? `{\\pard\\li2304 ${rtfEsc(p.text)}\\par}\n` : `{\\pard\\li1440\\ri2160 ${rtfInline(p.text)}\\par}\n`; body += '{\\pard\\sa120\\par}\n'; }
+    }
+    return `{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Courier New;}}\\f0\\fs24\n${body}}`;
+  }
+  for (const block of d.content.replace(/\r/g, '').split(/\n\s*\n/)) {
+    const b = block.trim(); if (!b) continue; let m;
+    if ((m = b.match(/^(#{1,6})\s+(.*)/))) body += `{\\pard\\sb240\\sa120\\b\\fs${[36, 32, 28, 26, 24, 24][m[1].length - 1]} ${rtfInline(m[2])}\\par}\n`;
+    else if (/^(\*\s*){3,}$|^(-\s*){3,}$/.test(b)) body += '{\\pard\\qc\\sa240 * * *\\par}\n';
+    else if (/^>/.test(b)) body += `{\\pard\\li720\\i\\sa200 ${rtfInline(b.replace(/^>\s?/gm, '')).replace(/\n/g, '\\line ')}\\par}\n`;
+    else body += `{\\pard${S.indent ? '\\fi709' : ''}\\sa200\\sl360\\slmult1 ${rtfInline(b.replace(/^[-*+] /gm, '\u2022 ')).replace(/\n/g, '\\line ')}\\par}\n`;
+  }
+  return `{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Georgia;}}\\f0\\fs24\n${body}}`;
+}
+function fdxDoc(d) {
+  const x = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const { tokens } = parseFountain(d.content);
+  const p = (type, text) => `    <Paragraph Type="${type}"><Text>${x(text.replace(/\[\[[\s\S]*?\]\]/g, '').replace(/\*+|_/g, ''))}</Text></Paragraph>\n`;
+  let out = '';
+  for (const t of tokens) {
+    if (t.type === 'scene') out += p('Scene Heading', t.text.toUpperCase());
+    else if (t.type === 'action') out += p('Action', t.text);
+    else if (t.type === 'trans') out += p('Transition', t.text.toUpperCase());
+    else if (t.type === 'center' || t.type === 'lyric') out += p('Action', t.text);
+    else if (t.type === 'dialogue') { out += p('Character', t.name.toUpperCase()); for (const q of t.parts) out += p(q.type === 'paren' ? 'Parenthetical' : 'Dialogue', q.text); }
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<FinalDraft DocumentType="Script" Template="No" Version="1">\n  <Content>\n${out}  </Content>\n</FinalDraft>\n`;
+}
+function printDoc(d) {
+  const p = $('#print');
+  p.innerHTML = (d.format !== 'fountain' && d.title ? `<h1 style="text-align:center;margin:2em 0 1.5em">${esc(d.title)}</h1>` : '') + renderDoc(d, true);
+  setTimeout(() => { window.print(); }, 50);
+}
+window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });
+async function exportDialog() {
+  const d = curDoc(); if (!d) return; await flush();
+  const isF = d.format === 'fountain';
+  const opt = (b, s, fn) => el('button', { onclick: () => { fn(); m.close(); } }, el('b', {}, b), el('span', {}, s));
+  const grid = el('div', { class: 'grid-exp' },
+    opt('PDF / Imprimir', 'Escolha “Salvar como PDF” na janela de impressão', () => printDoc(d)),
+    opt('Word (.doc)', 'Abre no Word, Google Docs, LibreOffice', () => download(fileName(d, 'doc'), '\ufeff' + wordDoc(d), 'application/msword')),
+    opt('RTF (.rtf)', 'Formato universal de texto rico', () => download(fileName(d, 'rtf'), rtfDoc(d), 'application/rtf')),
+    opt('HTML (.html)', 'Página web formatada', () => download(fileName(d, 'html'), htmlDoc(d), 'text/html')),
+    isF ? opt('Final Draft (.fdx)', 'Para abrir no Final Draft e similares', () => download(fileName(d, 'fdx'), fdxDoc(d), 'application/xml')) : null,
+    isF ? opt('Fountain (.fountain)', 'Texto do roteiro', () => download(fileName(d, 'fountain'), d.content, 'text/plain')) : opt('Markdown (.md)', 'Texto com formatação simples', () => download(fileName(d, 'md'), d.content, 'text/markdown')),
+    opt('Texto (.txt)', 'Só o texto, sem nada', () => download(fileName(d, 'txt'), d.content, 'text/plain')),
+    opt('Copiar como texto', 'Para colar em outro lugar', () => navigator.clipboard.writeText(d.content).then(() => toast('Copiado'))),
+    opt('Copiar formatado', 'Cola com negrito/itálico no e-mail, Docs…', () => { const h = renderDoc(d, true); navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([h], { type: 'text/html' }), 'text/plain': new Blob([d.content], { type: 'text/plain' }) })]).then(() => toast('Copiado com formatação'), () => toast('Seu navegador não permitiu')); }),
+  );
+  const m = modal('Exportar “' + (d.title || 'Sem título') + '”', grid);
+}
+function exportFolder(f) {
+  const ds = docs.filter(d => d.folderId === f.id && !d.trashed);
+  const txt = ds.sort((a, b) => a.created - b.created).map(d => `# ${d.title || 'Sem título'}\n\n${d.content}`).join('\n\n***\n\n');
+  download(f.name + '.md', txt, 'text/markdown');
+}
+
+/* ------------------------------ backup/import ---------------------------- */
+async function backupAll() {
+  await flush();
+  const data = { app: 'pena', version: 1, exported: new Date().toISOString(), docs, folders, versions: await DB.all('versions'), settings: S, daily };
+  download(`pena-backup-${todayKey()}.json`, JSON.stringify(data), 'application/json');
+  localStorage.setItem('pena_lastBackup', Date.now()); updateStorageInfo();
+  toast('Backup baixado. Guarde em um lugar seguro (Drive, pendrive…)');
+}
+async function importFiles(files) {
+  let n = 0, last = null;
+  for (const f of files) {
+    const text = await f.text();
+    if (/\.json$/i.test(f.name)) {
+      let data; try { data = JSON.parse(text); } catch { toast('Arquivo de backup inválido'); continue; }
+      if (data.app !== 'pena') { toast('Esse JSON não é um backup do Pena'); continue; }
+      if (!confirm(`Restaurar backup de ${new Date(data.exported).toLocaleString('pt-BR')} com ${data.docs.length} textos?\n\nTextos que já existem serão substituídos pela versão do backup; os outros serão mantidos.`)) continue;
+      for (const x of data.folders || []) { await saveFolder(x); if (!folders.find(y => y.id === x.id)) folders.push(x); else Object.assign(folders.find(y => y.id === x.id), x); }
+      for (const x of data.docs || []) { await saveDoc(x); const i = docs.findIndex(y => y.id === x.id); if (i >= 0) docs[i] = x; else docs.push(x); n++; }
+      for (const x of data.versions || []) await DB.put('versions', x);
+      if (data.daily) { for (const [k, v] of Object.entries(data.daily)) daily[k] = Math.max(daily[k] || 0, v); localStorage.setItem('pena_daily', JSON.stringify(daily)); }
+    } else {
+      const ext = (f.name.match(/\.([^.]+)$/) || [])[1]?.toLowerCase();
+      const fmt = ext === 'fountain' || ext === 'spmd' ? 'fountain' : ext === 'txt' ? 'txt' : 'md';
+      const d = newDoc(fmt, text.replace(/\r\n/g, '\n'), f.name.replace(/\.[^.]+$/, '')); d.words = countWords(d.content); await saveDoc(d); n++; last = d;
+    }
+  }
+  renderAll(); if (last) openDoc(last.id); else if (cur) openDoc(cur);
+  if (n) toast(`${n} texto(s) importado(s)`);
+}
+function backupDialog() {
+  const picker = el('input', { type: 'file', multiple: true, accept: '.json,.md,.markdown,.txt,.fountain,.spmd,.text', style: 'display:none', onchange: e => { importFiles([...e.target.files]); m.close(); } });
+  const last = +localStorage.getItem('pena_lastBackup');
+  const fs = FolderSync.supported ? el('div', { style: 'margin-top:18px' },
+    el('b', {}, 'Sincronizar com uma pasta do computador'),
+    el('div', { class: 'note-box' }, 'Escolha uma pasta (por exemplo, dentro do Google Drive, Dropbox ou OneDrive do seu computador) e o Pena grava cada texto lá como arquivo .md / .fountain toda vez que salva. Assim seus textos ficam também na nuvem, automaticamente.'),
+    el('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' },
+      el('button', { class: 'btn pri', onclick: async () => { await FolderSync.choose(); m.close(); } }, FolderSync.handle ? 'Trocar pasta' : 'Escolher pasta'),
+      FolderSync.handle ? el('button', { class: 'btn', onclick: async () => { await FolderSync.writeAll(); m.close(); } }, 'Gravar todos agora') : null,
+      FolderSync.handle ? el('button', { class: 'btn dan', onclick: async () => { await FolderSync.unlink(); m.close(); } }, 'Desvincular') : null),
+    FolderSync.handle ? el('div', { style: 'margin-top:6px;color:var(--muted);font-size:12.5px' }, `Pasta atual: ${FolderSync.handle.name} — ${FolderSync.ok ? 'conectada' : 'precisa de permissão (clique em “Trocar pasta” ou em qualquer texto e salve)'}`) : null)
+    : el('div', { class: 'note-box', style: 'margin-top:18px' }, 'Sincronização automática com pasta: disponível no Chrome e no Edge. (No Brave, ative em brave://flags → "File System Access API".) Enquanto isso, use o backup acima.');
+  const m = modal('Backup e importação', el('div', {},
+    el('p', { style: 'margin-top:0;line-height:1.6' }, 'Seus textos ficam guardados neste navegador, neste computador. Para nunca perder nada, baixe um backup de vez em quando — ele contém todos os textos, pastas e histórico de versões.'),
+    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+      el('button', { class: 'btn pri', onclick: () => { backupAll(); } }, 'Baixar backup completo'),
+      el('button', { class: 'btn', onclick: () => picker.click() }, 'Importar arquivos / restaurar backup')),
+    el('div', { style: 'color:var(--muted);font-size:12.5px;margin-top:8px' }, last ? 'Último backup: ' + new Date(last).toLocaleString('pt-BR') : 'Você ainda não fez nenhum backup.'),
+    el('div', { style: 'color:var(--muted);font-size:12.5px;margin-top:4px' }, 'Importa: backup .json do Pena, .md, .txt, .fountain. Você também pode arrastar arquivos para a janela.'),
+    picker, fs));
+}
+
+/* -------------------------- sincronização em pasta ------------------------ */
+const FolderSync = {
+  supported: 'showDirectoryPicker' in window, handle: null, ok: false, names: {},
+  async init() {
+    if (!this.supported) return;
+    this.handle = await DB.get('kv', 'dirHandle') || null;
+    this.names = await DB.get('kv', 'dirNames') || {};
+    if (this.handle) this.ok = (await this.handle.queryPermission({ mode: 'readwrite' })) === 'granted';
+  },
+  async ensure() {
+    if (!this.handle) return false; if (this.ok) return true;
+    try { this.ok = (await this.handle.requestPermission({ mode: 'readwrite' })) === 'granted'; } catch { }
+    return this.ok;
+  },
+  async choose() {
+    try { this.handle = await showDirectoryPicker({ mode: 'readwrite', id: 'pena' }); this.ok = true; this.names = {}; await DB.put('kv', this.handle, 'dirHandle'); await this.writeAll(); }
+    catch (e) { if (e.name !== 'AbortError') toast('Não foi possível usar essa pasta'); }
+  },
+  async unlink() { this.handle = null; this.ok = false; await DB.del('kv', 'dirHandle'); toast('Pasta desvinculada'); updateStorageInfo(); },
+  nameFor(d) { const ext = d.format === 'fountain' ? 'fountain' : d.format === 'txt' ? 'txt' : 'md'; let base = fileName(d, ext); const taken = Object.entries(this.names).some(([id, n]) => id !== d.id && n === base); return taken ? base.replace(/(\.\w+)$/, ` (${d.id.slice(-4)})$1`) : base; },
+  async dirFor(d) {
+    let dir = this.handle; const f = folders.find(x => x.id === d.folderId);
+    if (f) dir = await dir.getDirectoryHandle(f.name.replace(/[\\/:*?"<>|]+/g, '-'), { create: true });
+    return dir;
+  },
+  async write(d) {
+    if (!this.handle || d.trashed) return;
+    if (!this.ok) return;
+    try {
+      const name = this.nameFor(d); const dir = await this.dirFor(d);
+      const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(d.content); await w.close();
+      const old = this.names[d.id];
+      if (old && (old !== name || this.dirs?.[d.id] !== (d.folderId || ''))) { try { const od = this.dirs?.[d.id] ? await this.handle.getDirectoryHandle(folders.find(x => x.id === this.dirs[d.id])?.name || '') : this.handle; if (!(od === dir && old === name)) await od.removeEntry(old); } catch { } }
+      this.names[d.id] = name; this.dirs = this.dirs || {}; this.dirs[d.id] = d.folderId || ''; DB.put('kv', this.names, 'dirNames');
+    } catch (e) { console.warn('sync', e); this.ok = false; updateStorageInfo(); }
+  },
+  async writeAll() { if (!(await this.ensure())) return; for (const d of docs) if (!d.trashed) await this.write(d); toast('Textos gravados na pasta “' + this.handle.name + '”'); updateStorageInfo(); },
+  renamed() { /* o nome novo é aplicado no próximo salvamento */ },
+  async remove(d) { if (!this.ok || !this.names[d.id]) return; try { const dir = await this.dirFor(d); await dir.removeEntry(this.names[d.id]); } catch { } delete this.names[d.id]; DB.put('kv', this.names, 'dirNames'); },
+};
+
+/* ------------------------- nuvem (Firebase) ------------------------------ */
+// Seus textos continuam salvos primeiro no aparelho (IndexedDB). A nuvem é
+// uma cópia sincronizada: users/{seu-uid}/docs e users/{seu-uid}/folders.
+const FB_VER = '10.12.2';
+const Cloud = {
+  cfg: window.PENA_FIREBASE || null, user: null, status: 'off', fb: null,
+  timers: {}, lastPush: {}, unsubs: [], dailyTimer: 0,
+  async init() {
+    if (!this.cfg || location.protocol === 'file:') return;
+    try {
+      const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+      const [A, U, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+      const cfg = { ...this.cfg };
+      const app = A.initializeApp(cfg);
+      const auth = U.getAuth(app);
+      let db;
+      try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+      catch { db = F.getFirestore(app); }
+      this.fb = { A, U, F, app, auth, db };
+      U.getRedirectResult(auth).catch(e => toast('Login falhou: ' + (e.code || e.message), 5000));
+      U.onAuthStateChanged(auth, u => { if (u) this.start(u); else this.stop(); });
+      addEventListener('online', () => this.setStatus(this.user ? 'ok' : 'off'));
+      addEventListener('offline', () => this.user && this.setStatus('offline'));
+    } catch (e) { console.warn('Firebase não carregou', e); }
+  },
+  setStatus(s) { if (s === 'ok' && !navigator.onLine) s = 'offline'; this.status = s; updateStorageInfo(); $('#cloudBtn')?.classList.toggle('on', !!this.user); },
+  async login() {
+    const { U, auth } = this.fb; const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+    try { await U.signInWithPopup(auth, p); }
+    catch (e) {
+      // pop-up bloqueado (comum no app instalado no celular): faz login por redirecionamento
+      if (/popup-blocked|operation-not-supported/.test(e.code)) return U.signInWithRedirect(auth, p);
+      if (!/popup-closed-by-user|cancelled-popup-request/.test(e.code)) toast('Login falhou: ' + (e.code || e.message), 6000);
+    }
+  },
+  async logout() { await this.flushAll(); await this.fb.U.signOut(this.fb.auth); toast('Você saiu. Os textos continuam neste aparelho.'); },
+  ref(kind, id) { const { F, db } = this.fb; return F.doc(db, 'users', this.user.uid, kind, id); },
+  col(kind) { const { F, db } = this.fb; return F.collection(db, 'users', this.user.uid, kind); },
+  clean(o) { const x = JSON.parse(JSON.stringify(o)); delete x.caret; delete x.lastSnap; delete x.goalHit; return x; },
+  async start(user) {
+    this.user = user; this.setStatus('syncing');
+    const { F } = this.fb;
+    try {
+      // 1) junta o que está na nuvem com o que está no aparelho (o mais novo vence)
+      for (const kind of ['folders', 'docs']) {
+        const snap = await F.getDocs(this.col(kind));
+        const remote = new Map(snap.docs.map(s => [s.id, s.data()]));
+        const local = kind === 'docs' ? docs : folders;
+        for (const [id, r] of remote) await this.applyRemote(kind, r, true);
+        for (const l of local.slice()) { const r = remote.get(l.id); if (!r || (l.syncT || 0) > (r.syncT || 0)) await this.write(kind, l); }
+      }
+      // 2) estatísticas diárias
+      const meta = await F.getDoc(F.doc(this.fb.db, 'users', user.uid));
+      const rd = meta.exists() ? meta.data().daily || {} : {};
+      for (const [k, v] of Object.entries(rd)) daily[k] = Math.max(daily[k] || 0, v);
+      localStorage.setItem('pena_daily', JSON.stringify(daily)); this.pushDaily();
+      renderAll(); updateStats();
+      // 3) escuta mudanças vindas de outros aparelhos em tempo real
+      for (const kind of ['folders', 'docs'])
+        this.unsubs.push(F.onSnapshot(this.col(kind), snap => {
+          for (const ch of snap.docChanges()) if (!ch.doc.metadata.hasPendingWrites && ch.type !== 'removed') this.applyRemote(kind, ch.doc.data());
+          if (!snap.metadata.hasPendingWrites) this.setStatus('ok');
+        }, e => { console.warn(e); this.setStatus('error'); }));
+      this.setStatus('ok');
+      if (!localStorage.getItem('pena_cloudHello')) { localStorage.setItem('pena_cloudHello', 1); toast('☁ Nuvem ligada! Seus textos vão sincronizar entre os aparelhos.', 4000); }
+    } catch (e) { console.error(e); this.setStatus('error'); toast('Erro ao sincronizar: ' + (e.code || e.message), 6000); }
+  },
+  stop() { this.unsubs.forEach(u => u()); this.unsubs = []; this.user = null; this.setStatus('off'); },
+  async applyRemote(kind, r, initial) {
+    const list = kind === 'docs' ? docs : folders;
+    const i = list.findIndex(x => x.id === r.id); const l = list[i];
+    if (l && (l.syncT || 0) >= (r.syncT || 0)) return;
+    if (!l && r.deleted) return;
+    if (r.deleted) {
+      list.splice(i, 1); await DB.del(kind, r.id);
+      if (kind === 'docs' && cur === r.id) pickAnother();
+      if (kind === 'folders' && filter === r.id) filter = 'all';
+      if (!initial) renderAll(); return;
+    }
+    if (kind === 'folders') { if (l) Object.assign(l, r); else folders.push(r); await DB.put('folders', r); if (!initial) renderAll(); return; }
+    const merged = Object.assign({}, r, l ? { caret: l.caret, lastSnap: l.lastSnap } : {});
+    if (l && cur === r.id) {
+      if (dirty && l.content !== r.content) {
+        // você estava editando aqui ao mesmo tempo: guarda a versão do outro aparelho no histórico
+        await DB.put('versions', { id: uid(), docId: r.id, t: Date.now(), content: r.content, title: r.title, words: countWords(r.content), label: 'Do outro aparelho' });
+        toast('Este texto mudou em outro aparelho. A outra versão ficou no Histórico.', 5000);
+        return;
+      }
+      if (ed.value !== r.content) {
+        const a = ed.selectionStart, b = ed.selectionEnd, st = ed.scrollTop;
+        ed.value = r.content; ed.setSelectionRange(Math.min(a, ed.value.length), Math.min(b, ed.value.length)); ed.scrollTop = st;
+        lastSavedWords = countWords(r.content);
+      }
+      if (document.activeElement !== $('#titleInput')) $('#titleInput').value = r.title || '';
+      $('#formatSel').value = r.format;
+    }
+    if (l) list[i] = merged; else list.push(merged);
+    await DB.put('docs', merged);
+    if (cur === r.id) { buildFmtBar(); updateStats(); if (app.classList.contains('previewing')) renderPreview(); }
+    if (!initial) renderList();
+  },
+  async write(kind, o) {
+    if (!this.user) return;
+    const data = this.clean(o);
+    if (kind === 'docs' && new Blob([data.content || '']).size > 950000) {
+      if (!o._bigWarned) { o._bigWarned = true; toast(`“${o.title || 'Sem título'}” passou de ~1 MB e não cabe num único registro da nuvem. Ele continua salvo no aparelho; divida-o em capítulos para sincronizar.`, 8000); }
+      return;
+    }
+    try { this.setStatus('syncing'); await this.fb.F.setDoc(this.ref(kind, o.id), data); this.setStatus('ok'); }
+    catch (e) { console.warn(e); this.setStatus(navigator.onLine ? 'error' : 'offline'); }
+  },
+  push(d) {
+    if (!this.user) return;
+    // no máximo um envio a cada 3 s por texto enquanto você digita
+    clearTimeout(this.timers[d.id]);
+    const wait = Math.max(0, (this.lastPush[d.id] || 0) + 3000 - Date.now());
+    this.timers[d.id] = setTimeout(() => { delete this.timers[d.id]; this.lastPush[d.id] = Date.now(); this.write('docs', d); }, wait);
+  },
+  pushFolder(f) { if (this.user) this.write('folders', f); },
+  tomb(kind, id) { if (this.user) this.write(kind, { id, deleted: true, syncT: Date.now() }); },
+  pushDaily() {
+    if (!this.user) return; clearTimeout(this.dailyTimer);
+    this.dailyTimer = setTimeout(() => this.fb.F.setDoc(this.fb.F.doc(this.fb.db, 'users', this.user.uid), { daily }, { merge: true }).catch(() => { }), 5000);
+  },
+  async flushAll() {
+    for (const id of Object.keys(this.timers)) { clearTimeout(this.timers[id]); delete this.timers[id]; const d = docs.find(x => x.id === id); if (d) await this.write('docs', d); }
+  },
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) Cloud.flushAll(); });
+
+function cloudDialog() {
+  const body = el('div', {});
+  if (!Cloud.cfg) {
+    body.append(el('p', { style: 'margin-top:0;line-height:1.6' }, 'A nuvem ainda não foi configurada. Quando o arquivo firebase-config.js tiver os dados do seu projeto Firebase e o Pena estiver publicado no seu endereço (Firebase Hosting), aqui aparece o botão “Entrar com Google”.'));
+  } else if (location.protocol === 'file:') {
+    body.append(el('p', { style: 'margin-top:0;line-height:1.6' }, 'Você abriu o Pena direto do arquivo do computador. A nuvem só funciona na versão publicada (o endereço .web.app do seu projeto). Para levar os textos daqui para lá: Backup → “Baixar backup completo” aqui, e “Importar” lá.'));
+  } else if (!Cloud.fb) {
+    body.append(el('p', {}, 'Não foi possível carregar o Firebase. Verifique a internet e recarregue a página.'));
+  } else if (!Cloud.user) {
+    body.append(el('p', { style: 'margin-top:0;line-height:1.6' }, 'Entre com sua conta Google para sincronizar seus textos entre o celular e o computador. Os textos continuam funcionando sem internet; a sincronização acontece quando houver conexão.'),
+      el('button', { class: 'btn pri', onclick: () => { m.close(); Cloud.login(); } }, 'Entrar com Google'));
+  } else {
+    const st = { ok: 'Tudo sincronizado ✔', syncing: 'Sincronizando…', offline: 'Sem internet: as mudanças sobem quando a conexão voltar', error: 'Houve um erro. Tente “Sincronizar agora”.' }[Cloud.status] || '';
+    body.append(el('div', { class: 'row' }, el('label', {}, 'Conectado como', el('small', {}, Cloud.user.email || Cloud.user.displayName || ''))),
+      el('div', { class: 'row' }, el('label', {}, 'Situação', el('small', {}, st))),
+      el('div', { class: 'note-box' }, 'Textos e pastas são sincronizados. O histórico de versões fica em cada aparelho.'),
+      el('div', { style: 'display:flex;gap:8px;margin-top:14px;flex-wrap:wrap' },
+        el('button', { class: 'btn pri', onclick: async () => { m.close(); await flush(); await Cloud.flushAll(); Cloud.stop(); Cloud.start(Cloud.fb.auth.currentUser); } }, 'Sincronizar agora'),
+        el('button', { class: 'btn', onclick: () => { m.close(); Cloud.logout(); } }, 'Sair da conta')));
+  }
+  const m = modal('Nuvem', body);
+}
+
+/* ------------------------------ estatísticas ----------------------------- */
+async function statsDialog() {
+  await flush();
+  const live = docs.filter(d => !d.trashed);
+  const total = live.reduce((s, d) => s + (d.words || 0), 0);
+  const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push([d, daily[todayKey(d)] || 0]); }
+  const max = Math.max(1, ...days.map(x => x[1]));
+  let streak = 0; for (let i = 0; ; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (daily[todayKey(d)] > 0) streak++; else if (i > 0) break; else continue; if (i > 3650) break; }
+  const week = days.slice(-7).reduce((s, x) => s + x[1], 0);
+  const allTime = Object.values(daily).reduce((s, v) => s + v, 0);
+  const stat = (n, l) => el('div', { class: 'stat' }, el('b', {}, n.toLocaleString('pt-BR')), el('span', {}, l));
+  const bars = el('div', { class: 'days' }, ...days.map(([d, v]) => el('div', { title: `${d.toLocaleDateString('pt-BR')}: ${v} palavras` }, el('i', { style: `height:${v / max * 100}%` }), el('small', {}, d.toLocaleDateString('pt-BR', { weekday: 'narrow' })))));
+  const top = live.slice().sort((a, b) => (b.words || 0) - (a.words || 0)).slice(0, 5);
+  modal('Estatísticas de escrita', el('div', {},
+    el('div', { class: 'stat-grid' }, stat(daily[todayKey()] || 0, 'palavras hoje'), stat(week, 'nos últimos 7 dias'), stat(streak, streak === 1 ? 'dia seguido' : 'dias seguidos'), stat(live.length, 'textos'), stat(total, 'palavras no total'), stat(allTime, 'palavras escritas desde o início')),
+    el('b', {}, 'Últimos 14 dias'), bars,
+    el('b', { style: 'display:block;margin-top:18px' }, 'Maiores textos'),
+    ...top.map(d => el('div', { class: 'row', style: 'cursor:pointer', onclick: () => { openDoc(d.id); document.querySelector('.overlay')?.remove(); } }, el('label', {}, d.title || 'Sem título'), el('span', { style: 'color:var(--muted)' }, (d.words || 0).toLocaleString('pt-BR') + ' palavras')))));
+}
+
+async function updateStorageInfo() {
+  if (Cloud.user) {
+    const s = $('#storageInfo'); const st = Cloud.status;
+    s.textContent = st === 'ok' ? '☁ Sincronizado' : st === 'syncing' ? '☁ Sincronizando…' : st === 'offline' ? '☁ Offline (sincroniza depois)' : '⚠ Erro na nuvem';
+    s.style.color = st === 'error' ? 'var(--danger)' : ''; s.style.cursor = 'pointer'; s.onclick = cloudDialog; return;
+  }
+  const last = +localStorage.getItem('pena_lastBackup');
+  let t = FolderSync.handle ? (FolderSync.ok ? '⟳ Pasta: ' + FolderSync.handle.name : '⚠ Reconectar pasta') : (!last || Date.now() - last > 7 * 864e5 ? '⚠ Faça um backup' : 'Backup: ' + fmtDate(last));
+  const s = $('#storageInfo'); s.textContent = t; s.style.cursor = 'pointer'; s.onclick = async () => { if (FolderSync.handle && !FolderSync.ok) { if (await FolderSync.ensure()) { FolderSync.writeAll(); } } else backupDialog(); };
+  s.style.color = t.startsWith('⚠') ? 'var(--accent)' : '';
+}
+
+/* ------------------------------- atalhos -------------------------------- */
+function toggleFocus(on = !app.classList.contains('focus')) {
+  app.classList.toggle('focus', on); $('#focusBtn').classList.toggle('on', on);
+  if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { });
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { });
+  if (on) ed.focus();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('focus')) toggleFocus(false); });
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (document.querySelector('.overlay')) return;
+  if (mod && k === 's') { e.preventDefault(); const d = curDoc(); if (d) flush().then(() => snapshot(d, 'Ctrl+S')).then(() => toast('Salvo e guardado no histórico')); }
+  else if (mod && k === 'e') { e.preventDefault(); togglePreview(); }
+  else if (mod && k === 'f' && !e.shiftKey) { e.preventDefault(); openFind(); }
+  else if (mod && k === 'h') { e.preventDefault(); openFind(); $('#replIn').focus(); }
+  else if (mod && k === 'd') { e.preventDefault(); dictDialog(); }
+  else if (mod && e.shiftKey && k === 'f') { e.preventDefault(); toggleFocus(); }
+  else if (e.altKey && k === 'n') { e.preventDefault(); $('#newDocBtn').click(); }
+  else if (e.key === 'Escape') { if (findOpen) closeFind(); else if (app.classList.contains('focus')) toggleFocus(false); closeMenu(); }
+});
+
+/* ------------------------------- botões --------------------------------- */
+$('#newDocBtn').onclick = e => showMenu(e, [
+  { icon: 'files', text: 'Texto (Markdown)', k: 'Alt+N', fn: () => { const d = newDoc('md'); renderAll(); openDoc(d.id); $('#titleInput').focus(); } },
+  { icon: 'type', text: 'Roteiro (Fountain)', fn: () => { const d = newDoc('fountain', 'Title: \nAuthor: \n\nINT. LOCAL - DIA\n\n'); renderAll(); openDoc(d.id); $('#titleInput').focus(); } },
+  { icon: 'edit', text: 'Texto puro', fn: () => { const d = newDoc('txt'); renderAll(); openDoc(d.id); $('#titleInput').focus(); } },
+  '-', { icon: 'archive', text: 'Importar arquivo…', fn: backupDialog },
+]);
+$('#moreBtn').onclick = e => { const d = curDoc(); showMenu(e, [
+  { icon: 'find', text: 'Buscar e substituir', fn: openFind },
+  { icon: 'book', text: 'Dicionário', fn: dictDialog },
+  { icon: 'clock', text: 'Histórico de versões', fn: historyDialog },
+  { icon: 'focus', text: 'Modo foco', fn: () => toggleFocus() },
+  { icon: 'type', text: (S.typewriter ? 'Desligar' : 'Ligar') + ' máquina de escrever', fn: () => $('#typewriterBtn').click() },
+  ...(d ? [{ label: 'Formato: ' + ({ md: 'Markdown', fountain: 'Roteiro', txt: 'Texto puro' })[d.format] }, ...[['md', 'Markdown'], ['fountain', 'Roteiro'], ['txt', 'Texto puro']].filter(x => x[0] !== d.format).map(([v, n]) => ({ icon: 'files', text: 'Mudar para ' + n, fn: () => { $('#formatSel').value = v; $('#formatSel').dispatchEvent(new Event('change')); } }))] : []),
+]); };
+$('#cloudBtn').onclick = () => cloudDialog();
+$('#main').addEventListener('click', () => { if (innerWidth < 760 && S.sidebar) { S.sidebar = false; applySettings(); } });
+$('#sideToggle').onclick = e => { e.stopPropagation(); S.sidebar = !S.sidebar; saveSettings(); };
+$('#previewBtn').onclick = togglePreview;
+$('#typewriterBtn').onclick = () => { S.typewriter = !S.typewriter; saveSettings(); scrollToCaret(true); toast(S.typewriter ? 'Máquina de escrever ligada' : 'Máquina de escrever desligada'); };
+$('#focusBtn').onclick = () => toggleFocus();
+$('#exitFocus').onclick = () => toggleFocus(false);
+$('#historyBtn').onclick = historyDialog;
+$('#exportBtn').onclick = exportDialog;
+$('#dictBtn').onclick = dictDialog;
+$('#settingsBtn').onclick = settingsDialog;
+$('#statsBtn').onclick = statsDialog;
+$('#backupBtn').onclick = backupDialog;
+$('#sortSel').onchange = e => { S.sort = e.target.value; saveSettings(); renderList(); };
+let qTimer; $('#searchInput').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { query = e.target.value.trim(); renderAll(); }, 150); });
+window.addEventListener('resize', () => autoGrow());
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
+
+/* ------------------------------ inicialização ---------------------------- */
+const WELCOME = `Bem-vindo ao **Pena**, o seu editor de escrita. Tudo aqui é seu: sem conta, sem assinatura, sem nada bloqueado.
+
+## O básico
+
+- Seus textos são salvos **automaticamente** enquanto você digita.
+- Use a barra de cima para **negrito**, *itálico*, títulos, listas e citações, ou escreva em Markdown direto.
+- Clique no olho (ou **Ctrl+E**) para ver o texto formatado.
+
+## Para escrever sem distração
+
+- **Modo foco** (Ctrl+Shift+F): tela cheia, só você e o texto.
+- **Máquina de escrever**: a linha em que você está fica sempre no centro.
+- Troque **tema, fonte, tamanho e largura** na engrenagem lá embaixo, à esquerda.
+
+## Para não perder nada
+
+- **Histórico de versões** (o relógio): o Pena guarda cópias enquanto você escreve, e você pode voltar a qualquer uma. Ctrl+S salva uma versão na hora.
+- **Backup** (a caixa lá embaixo): baixe tudo num arquivo, ou ligue uma pasta do Google Drive/Dropbox para sincronizar.
+
+## Mais coisas
+
+> Metas de palavras (clique em "Definir meta" na barra de baixo), estatísticas diárias, dicionário (Ctrl+D), buscar e substituir (Ctrl+F), pastas, fixar textos, lixeira e exportação para PDF, Word, RTF, HTML e Final Draft.
+
+Para roteiros, crie um texto do tipo **Roteiro** em "Novo". Ele usa o formato Fountain, e a pré-visualização formata tudo no padrão de roteiro.
+
+***
+
+Pode apagar este texto quando quiser. Boa escrita!`;
+const SCRIPT_SAMPLE = `Title: O ÚLTIMO CAFÉ
+Credit: Escrito por
+Author: Você
+
+INT. CAFETERIA - NOITE
+
+Chuva lá fora. MARINA (30) seca o balcão sem pressa. A porta abre: TOMÁS (35), encharcado.
+
+TOMÁS
+Ainda está aberto?
+
+MARINA
+(sem olhar)
+Para você, sempre esteve.
+
+Ele senta. Um silêncio longo.
+
+[[Nota: aqui entra a música da cena 1]]
+
+TOMÁS
+Um café. Do jeito de antes.
+
+CORTA PARA:
+
+EXT. RUA - CONTÍNUO
+
+As luzes da cafeteria se apagam uma a uma.
+
+> FIM <
+`;
+
+(async function init() {
+  applySettings();
+  try { await DB.open(); } catch (e) { alert('Seu navegador bloqueou o armazenamento local. Os textos não serão salvos.'); return; }
+  if (navigator.storage?.persist) navigator.storage.persist();
+  docs = await DB.all('docs'); folders = await DB.all('folders');
+  await FolderSync.init();
+  // recupera texto que não chegou a ser salvo (aba fechada, queda de energia…)
+  const pend = JSON.parse(localStorage.getItem('pena_pending') || 'null');
+  if (pend) {
+    const d = docs.find(x => x.id === pend.id);
+    if (d && d.content !== pend.content && pend.t >= (d.updated || 0)) { await snapshot(d, 'Antes da recuperação'); d.content = pend.content; d.title = pend.title; d.updated = pend.t; await saveDoc(d); setTimeout(() => toast('Texto recuperado da última sessão ✔', 4000), 600); }
+    else if (!d) { const n = { id: pend.id, title: pend.title, content: pend.content, format: pend.format || 'md', folderId: null, created: pend.t, updated: pend.t, pinned: false, trashed: false, goal: 0 }; docs.push(n); await saveDoc(n); }
+    localStorage.removeItem('pena_pending');
+  }
+  if (!docs.length) {
+    const s = newDoc('fountain', SCRIPT_SAMPLE, 'Exemplo de roteiro'); s.id = 'exemplo-roteiro'; s.syncT = 1;
+    const w = newDoc('md', WELCOME, 'Bem-vindo ao Pena'); w.id = 'boas-vindas'; w.pinned = true; w.updated = Date.now() + 1; w.syncT = 1;
+    await DB.clear('docs'); await DB.put('docs', s); await DB.put('docs', w);
+  }
+  docs.forEach(d => { if (d.words == null) d.words = countWords(d.content); });
+  renderAll();
+  const last = localStorage.getItem('pena_last');
+  await openDoc(docs.find(d => d.id === last && !d.trashed) ? last : visibleDocs()[0]?.id || null);
+  updateStorageInfo();
+  Cloud.init();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
+</script>
+</body>
+</html>
